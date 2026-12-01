@@ -1,0 +1,17 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const route = fs.readFileSync("app/api/accelerated-growth/paired-fundamentals/route.ts", "utf8");
+const comparison = fs.readFileSync("lib/discovery/accelerated-growth/paired-fundamentals.ts", "utf8");
+assert.match(route, /db\.auth\.getUser\(\)/);
+assert.match(route, /searchParams\.get\("run"\) !== "1"/);
+assert.match(route, /runAcceleratedGrowthDiscovery\(\)/);
+assert.match(route, /candidateCoverage\.shadowComparisonSymbols/);
+assert.match(route, /evaluateAcceleratedGrowthCandidate\(symbol\)/);
+assert.match(route, /if \(discovery\.rateLimited \|\| discovery\.stoppedEarly \|\| discovery\.errors\.length > 0\)/);
+assert.match(route, /persisted: false/);
+assert.match(comparison, /AG_SHADOW_EVIDENCE_INCOMPLETE/);
+assert.match(comparison, /AG_INCUMBENT_COHORT_INCOMPLETE/);
+assert.match(comparison, /buyRecommendationsIssued: 0/);
+assert.match(comparison, /executionEnabled: false/);
+assert.doesNotMatch(route + comparison, /\.insert\(|\.update\(|\.upsert\(|\.delete\(|executeAgPaperBuy\(|executeReal|placeOrder\(/);
+console.log("AG paired-fundamentals read-only contract passed.");
