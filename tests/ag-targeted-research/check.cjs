@@ -1,0 +1,16 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const route = fs.readFileSync("app/api/accelerated-growth/targeted-research-pilot/route.ts", "utf8");
+assert.match(route, /db\.auth\.getUser\(\)/);
+assert.match(route, /searchParams\.get\("run"\) !== "1"/);
+assert.match(route, /new Set\(\["AMAT", "ADI", "ALAB"\]\)/);
+assert.match(route, /evaluateAcceleratedGrowthCandidate\(symbol\)/);
+assert.match(route, /candidate\.score\.status !== "ADVANCE"/);
+assert.match(route, /researchAgCatalyst\(researchCandidate\)/);
+assert.match(route, /catalyst\.catalystStatus === "NOT_FOUND"/);
+assert.match(route, /researchAgDeepCandidate\(researchCandidate, catalyst, null\)/);
+assert.match(route, /committeeDecisionsIssued: 0/);
+assert.match(route, /buyRecommendationsIssued: 0/);
+assert.match(route, /executionEnabled: false, persisted: false/);
+assert.doesNotMatch(route, /\.insert\(|\.upsert\(|\.update\(|\.delete\(|executeAgPaperBuy|executeReal|placeOrder|runAgCommittee/);
+console.log("AG single-symbol targeted read-only research contract passed.");
