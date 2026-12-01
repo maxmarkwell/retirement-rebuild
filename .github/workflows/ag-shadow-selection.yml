@@ -1,0 +1,23 @@
+name: AG shadow selection audit
+
+on:
+  pull_request:
+    paths:
+      - 'lib/discovery/accelerated-growth/discovery.ts'
+      - 'lib/discovery/accelerated-growth/deep-research-pipeline.ts'
+      - 'tests/ag-shadow-selection/**'
+      - '.github/workflows/ag-shadow-selection.yml'
+  workflow_dispatch:
+
+jobs:
+  shadow-selection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: node tests/ag-shadow-selection/check.cjs
+      - run: npx tsc --noEmit
