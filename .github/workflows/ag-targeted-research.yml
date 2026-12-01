@@ -1,0 +1,23 @@
+name: AG targeted read-only research pilot
+
+on:
+  pull_request:
+    paths:
+      - 'app/api/accelerated-growth/targeted-research-pilot/**'
+      - 'tests/ag-targeted-research/**'
+      - '.github/workflows/ag-targeted-research.yml'
+  workflow_dispatch:
+
+jobs:
+  targeted-research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node tests/ag-targeted-research/check.cjs
+      - run: npx next typegen
+      - run: npx tsc --noEmit
