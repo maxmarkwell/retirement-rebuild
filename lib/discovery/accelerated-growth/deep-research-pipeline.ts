@@ -12,7 +12,7 @@ export type AgQuantitativeWatchResolution = {
 export type AgCommitteeWatchResolution = AgQuantitativeWatchResolution;
 
 export type AgDeepResearchPipelineResult = {
-  discovery: { universeCount: number; eligibleUniverseCount: number; rejectedByTradabilityCount: number; reassessmentRequestedCount: number; reassessmentSelectedCount: number; preselectedCount: number; evaluatedCount: number; advanceCount: number; rateLimited: boolean; stoppedEarly: boolean };
+  discovery: { universeCount: number; eligibleUniverseCount: number; rejectedByTradabilityCount: number; reassessmentRequestedCount: number; reassessmentSelectedCount: number; preselectedCount: number; evaluatedCount: number; advanceCount: number; rateLimited: boolean; stoppedEarly: boolean; candidateCoverage: AgDiscoveryResult["candidateCoverage"] };
   catalystSupportedCount: number; requestedCount: number; completedCount: number; failedCount: number;
   results: AgDeepResearch[];
   quantitativeWatchResolutions: AgQuantitativeWatchResolution[];
@@ -73,6 +73,7 @@ export async function runAgDeepResearchPipeline(options?: { maxCandidates?: numb
     preselectedCount: discovery.preselectedCount,
     evaluatedCount: discovery.evaluatedCount, advanceCount: discovery.advanceCount,
     rateLimited: discovery.rateLimited, stoppedEarly: discovery.stoppedEarly,
+    candidateCoverage: discovery.candidateCoverage,
   };
   if (discovery.errors.length > 0 || discovery.rateLimited || discovery.stoppedEarly) {
     return { discovery: discoverySummary, catalystSupportedCount: 0, requestedCount: 0, completedCount: 0, failedCount: 0, results: [], quantitativeWatchResolutions: [], committeeWatchResolutions: [], errors: [{ symbol: "DISCOVERY", stage: "DISCOVERY", error: `Deep research skipped: AG Discovery had ${discovery.errors.length} candidate evaluation failure(s); rateLimited=${discovery.rateLimited}; stoppedEarly=${discovery.stoppedEarly}.` }] };
