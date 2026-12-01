@@ -1,0 +1,25 @@
+name: AG paired fundamentals read-only diagnostic
+
+on:
+  pull_request:
+    paths:
+      - 'lib/discovery/accelerated-growth/paired-fundamentals.ts'
+      - 'app/api/accelerated-growth/paired-fundamentals/**'
+      - 'tests/ag-paired-fundamentals/**'
+      - '.github/workflows/ag-paired-fundamentals.yml'
+  workflow_dispatch:
+
+jobs:
+  paired-fundamentals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node tests/ag-shadow-selection/check.cjs
+      - run: node tests/ag-paired-fundamentals/check.cjs
+      - run: npx next typegen
+      - run: npx tsc --noEmit
