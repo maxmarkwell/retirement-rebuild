@@ -1,16 +1,18 @@
-import type { AgDiscoveryCandidate } from "./discovery";
+import type { evaluateAcceleratedGrowthCandidate } from "./evaluate";
+
+type AgEvaluatedCandidate = Awaited<ReturnType<typeof evaluateAcceleratedGrowthCandidate>>;
 
 export type AgEvidenceRow = {
   symbol: string;
   cohort: "INCUMBENT" | "OMITTED_SHADOW";
-  quantitativeStatus: AgDiscoveryCandidate["score"]["status"];
+  quantitativeStatus: AgEvaluatedCandidate["score"]["status"];
   quantitativeScore: number;
   fundamentalAcceleration: number;
   businessQuality: number;
   valuationReward: number;
   earningsConfirmation: number;
   fundamentalsScorable: boolean;
-  qualificationPath: AgDiscoveryCandidate["score"]["qualificationPath"];
+  qualificationPath: AgEvaluatedCandidate["score"]["qualificationPath"];
 };
 
 /**
@@ -20,9 +22,9 @@ export type AgEvidenceRow = {
  * This helper makes no provider requests or database writes.
  */
 export function compareAgPairedFundamentals(input: {
-  incumbentCandidates: readonly AgDiscoveryCandidate[];
+  incumbentCandidates: readonly AgEvaluatedCandidate[];
   omittedSymbols: readonly string[];
-  evaluatedOmitted: readonly AgDiscoveryCandidate[];
+  evaluatedOmitted: readonly AgEvaluatedCandidate[];
 }) {
   const names = input.omittedSymbols.map(symbol => symbol.toUpperCase());
   if (names.length !== 5 || new Set(names).size !== 5 ||
@@ -42,7 +44,7 @@ export function compareAgPairedFundamentals(input: {
     incumbent.some(c => names.includes(c.symbol.toUpperCase()))) {
     throw new Error("AG_INCUMBENT_COHORT_INCOMPLETE");
   }
-  const row = (candidate: AgDiscoveryCandidate, cohort: AgEvidenceRow["cohort"]): AgEvidenceRow => ({
+  const row = (candidate: AgEvaluatedCandidate, cohort: AgEvidenceRow["cohort"]): AgEvidenceRow => ({
     symbol: candidate.symbol,
     cohort,
     quantitativeStatus: candidate.score.status,
