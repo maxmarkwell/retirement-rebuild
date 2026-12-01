@@ -26,6 +26,13 @@ export type AgDiscoveryResult = {
   rejectedByTradabilityCount: number;
   reassessmentRequestedCount: number;
   reassessmentSelectedCount: number;
+  // Read-only audit only. These symbols are NOT fundamental recommendations.
+  candidateCoverage: {
+    eligibleByBucket: Record<UniverseMarketCapBucket, number>;
+    selectedByBucket: Record<UniverseMarketCapBucket, number>;
+    highestRankedNotSelected: Array<{ symbol: string; bucket: UniverseMarketCapBucket; selectorScore: number }>;
+    shadowComparisonSymbols: string[];
+  };
   candidates: AgDiscoveryCandidate[];
   errors: Array<{ symbol: string; error: string }>;
 };
@@ -104,7 +111,25 @@ export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?
     reassessmentSelectedCount += 1;
   }
 
-  const candidates: AgDiscoveryCandidate[] = [];
+  // Audit what the existing bucket-slice selector skips, without changing the
+  // production candidate manifest or spending any additional vendor credits.
+  // The shadow cohort is based on the SAME tradability/zero-call proxy score;
+  // it is an omission probe, NOT a fundamentals-aware stock picker or BUY list.
+  const selectedTickerSet = new Set(selected.map(({ stock }) => stock.ticker.toUpperCase()));
+  const eligibleByBucket = { small: 0, mid: 0, large: 0, mega: 0 } as Record<UniverseMarketCapBucket, number>;
+  const selectedByBucket = { small: 0, mid: 0, large: 0, mega: 0 } as Record<UniverseMarketCapBucket, number>;
+  for (const stock of universe) {
+    if (passesAgTradabilityGate(stock)) eligibleByBucket[stock.marketCapBucket] += 1;
+  }
+  for (const { stock } of selected) selectedByBucket[stock.marketCapBucket] += 1;
+  const highestRankedNotSelected = universe
+    .filter((stock) => passesAgTradabilityGate(stock) && !selectedTickerSet.has(stock.ticker.toUpperCase()))
+    .map((stock) => ({ symbol: stock.ticker.toUpperCase(), bucket: stock.marketCapBucket, selectorScore: Math.round(zeroCallSelectorScore(stock) * 10) / 10 }))
+    .sort((a, b) => b.selectorScore - a.selectorScore || a.symbol.localeCompare(b.symbol))
+    .slice(0, 20);
+  const shadowComparisonSymbols = highestRankedNotSelected.slice(0, 5).map((row) => row.symbol);
+
+    const candidates: AgDiscoveryCandidate[] = [];
   const errors: Array<{ symbol: string; error: string }> = [];
   let rateLimited = false;
   // Bound concurrency to reduce single-request wall time without flooding data vendors.
@@ -147,6 +172,6 @@ export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?
     bucketSelectionCounts, eligibleUniverseCount,
     rejectedByTradabilityCount: universe.length - eligibleUniverseCount,
     reassessmentRequestedCount: reassessmentSeen.size,
-    reassessmentSelectedCount, candidates, errors,
+    reassessmentSelectedCount, candidateCoverage: { eligibleByBucket, selectedByBucket, highestRankedNotSelected, shadowComparisonSymbols }, candidates, errors,
   };
 }
