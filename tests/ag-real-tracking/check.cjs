@@ -1,0 +1,35 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const actions = fs.readFileSync("app/ag-real-tracking-actions.ts", "utf8");
+const page = fs.readFileSync("app/accelerated-growth/real-tracking/page.tsx", "utf8");
+const dashboard = fs.readFileSync("app/page.tsx", "utf8");
+const form = fs.readFileSync("components/ag-real-tracking-form.tsx", "utf8");
+const regularBuy = fs.readFileSync("app/actions.ts", "utf8");
+const constants = fs.readFileSync("lib/ag-real-tracking/constants.ts", "utf8");
+for (const symbol of ["initializeAgRealTracking", "recordDiscretionaryAgRealBuy"]) {
+  assert.match(actions, new RegExp("export async function " + symbol));
+}
+assert.match(actions, /db\.auth\.getUser\(\)/);
+assert.match(actions, /eq\("user_id", user\.id\)/);
+assert.match(actions, /strategy_key: "accelerated_growth"/);
+assert.match(actions, /execution_mode: "real"/);
+assert.match(actions, /strategy_version: AG_REAL_TRACKING_VERSION/);
+assert.match(actions, /portfolio\.name !== AG_REAL_TRACKING_NAME/);
+assert.match(actions, /portfolio\.type !== "real"/);
+assert.match(actions, /portfolio\.is_real_money/);
+assert.match(actions, /recordBuyTransaction\(/);
+assert.match(actions, /DISCRETIONARY_AG_REAL_TRACKING/);
+assert.match(actions, /No duplicate transaction was created/);
+assert.match(actions, /quantity \* price < 5/);
+assert.doesNotMatch(actions, /runAgCommittee|sizeAgBuy|executeDecisionBuy|getMarketQuote|placeOrder/);
+assert.match(form, /new Date\(e\.target\.value\)\.toISOString\(\)/);
+assert.match(form, /name="transaction_date" value=\{executionIso\}/);
+assert.match(page, /calculatePortfolioAccounting/);
+assert.match(page, /market_quote_cache/);
+assert.match(page, /performanceVerified/);
+assert.match(dashboard, /p\.name !== AG_REAL_TRACKING_NAME/);
+assert.match(dashboard, /href="\/accelerated-growth\/real-tracking"/);
+assert.match(regularBuy, /Real-money purchases must be recorded from the linked investment decision/);
+assert.match(regularBuy, /Accelerated Growth purchases must use the decision-linked deterministic AG execution path/);
+assert.match(constants, /AG_REAL_TRACKING_NAME/);
+console.log("AG discretionary real tracking: independent identity, auth, no trade, and Permanent Capital safety contract passed.");

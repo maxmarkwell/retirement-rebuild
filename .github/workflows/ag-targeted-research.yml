@@ -2,11 +2,19 @@ name: AG targeted read-only research pilot
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'app/api/accelerated-growth/targeted-research-pilot/**'
       - 'tests/ag-targeted-research/**'
       - 'app/api/accelerated-growth/committee-pilot/**'
       - 'tests/ag-committee-pilot/**'
+      - 'app/ag-real-tracking-actions.ts'
+      - 'app/accelerated-growth/real-tracking/**'
+      - 'components/ag-real-tracking-form.tsx'
+      - 'lib/ag-real-tracking/**'
+      - 'tests/ag-real-tracking/**'
+      - 'app/page.tsx'
+      - 'app/accelerated-growth/page.tsx'
       - '.github/workflows/ag-targeted-research.yml'
   workflow_dispatch:
 
@@ -22,5 +30,6 @@ jobs:
       - run: npm ci
       - run: node tests/ag-targeted-research/check.cjs
       - run: node tests/ag-committee-pilot/check.cjs
+      - run: node tests/ag-real-tracking/check.cjs
       - run: npx next typegen
       - run: npx tsc --noEmit

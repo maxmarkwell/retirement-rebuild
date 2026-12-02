@@ -29,7 +29,7 @@ export default async function AcceleratedGrowthPage({ searchParams }: { searchPa
             <h1 className="mt-1 text-3xl font-bold text-gray-900">Accelerated Growth</h1>
             <p className="mt-2 text-gray-600">Research, Committee decisions, holdings and risk controls.</p>
           </div>
-          <Link href="/" className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm">Dashboard</Link>
+          <div className="flex flex-wrap gap-2"><Link href="/accelerated-growth/real-tracking" className="rounded-md border border-cyan-300 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-900 shadow-sm">AG Real Tracking</Link><Link href="/" className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm">Dashboard</Link></div>
         </div>
 
         <nav aria-label="Accelerated Growth sections" className="mb-6 grid grid-cols-2 gap-2 border-b border-slate-300 pb-3 sm:grid-cols-4">

@@ -12,6 +12,7 @@ import SharedContributionPreview from "@/components/shared-contribution-preview"
 import SharedContributionHistory from "@/components/shared-contribution-history";
 import SnapshotButton from "@/components/snapshot-button";
 import { getAgOperationalState } from "@/lib/discovery/accelerated-growth/operational-state";
+import { AG_REAL_TRACKING_NAME } from "@/lib/ag-real-tracking/constants";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -121,7 +122,7 @@ export default async function Home() {
   }
 
   // Current accounting source for account-level cash and equity; do not double count strategy-specific virtual allocations.
-  const realPortfolio = (portfolios ?? []).find(p => p.type === "real" && p.is_real_money === true);
+  const realPortfolio = (portfolios ?? []).find(p => p.type === "real" && p.is_real_money === true && p.name !== AG_REAL_TRACKING_NAME);
   const realAccounting = realPortfolio
     ? calculatePortfolioAccounting(realPortfolio, contributions ?? [], transactions ?? [], marketPrices)
     : null;
@@ -244,7 +245,7 @@ export default async function Home() {
                   <h2 className="text-lg font-semibold text-gray-900">
                     {agEra?.strategy_key === "accelerated_growth" ? "Accelerated Growth" : portfolio.name}
                   </h2>
-                  <Link href={`/portfolios/${portfolio.id}`} className="text-xs font-semibold text-cyan-800 underline underline-offset-2">Open workspace →</Link>
+                  <Link href={portfolio.name === AG_REAL_TRACKING_NAME ? "/accelerated-growth/real-tracking" : `/portfolios/${portfolio.id}`} className="text-xs font-semibold text-cyan-800 underline underline-offset-2">Open workspace →</Link>
                 </div>
 
                 <p className="mt-6 text-3xl font-bold text-gray-900">
@@ -319,9 +320,10 @@ export default async function Home() {
           <h2 className="text-lg font-semibold text-slate-900">Operations</h2>
           <p className="mt-1 text-sm text-slate-500">Record activity when needed. Trades remain manually executed.</p>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record buy</summary><div className="mt-4"><BuyForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term")} /></div></details>
-            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record Dividend</summary><div className="mt-4"><DividendForm portfolios={(portfolios ?? []).filter(p => (p.type === "real" && p.is_real_money) || (p.type === "paper_active" && !p.is_real_money)).map(p => ({id:p.id,label:p.type === "real" ? "Permanent Capital" : "Accelerated Growth"}))} /></div></details>
-            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record sell</summary><div className="mt-4"><SellForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term")} /></div></details>
+            <Link href="/accelerated-growth/real-tracking" className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm font-semibold text-cyan-900">AG Real Tracking: record an actual completed brokerage purchase →</Link>
+            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record buy</summary><div className="mt-4"><BuyForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term" && p.name !== AG_REAL_TRACKING_NAME)} /></div></details>
+            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record Dividend</summary><div className="mt-4"><DividendForm portfolios={(portfolios ?? []).filter(p => (p.type === "real" && p.is_real_money && p.name !== AG_REAL_TRACKING_NAME) || (p.type === "paper_active" && !p.is_real_money)).map(p => ({id:p.id,label:p.type === "real" ? "Permanent Capital" : "Accelerated Growth"}))} /></div></details>
+            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record sell</summary><div className="mt-4"><SellForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term" && p.name !== AG_REAL_TRACKING_NAME)} /></div></details>
             <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Contribution preview (read-only)</summary><SharedContributionPreview currentSharedCash={realAccounting?.cash ?? null} postingUiEnabled={process.env.SHARED_CONTRIBUTION_POSTING_ENABLED === "true" && process.env.SHARED_CONTRIBUTION_UI_ENABLED === "true"} /></details>
             <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Manual performance snapshot</summary><div className="mt-4"><SnapshotButton /></div></details>
           </div>
