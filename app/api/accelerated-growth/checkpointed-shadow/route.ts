@@ -209,7 +209,15 @@ export async function POST(request: NextRequest) {
       .eq("status", "running").select("id").maybeSingle();
     if (saveError || !saved) return errorResponse("EVALUATION_COMPLETED_BUT_CHECKPOINT_UNVERIFIED_DO_NOT_RETRY", 503);
     const state = await snapshot(db, user.id, runId);
-    return state ? NextResponse.json(state, { headers }) : errorResponse("CHECKPOINT_READ_FAILED", 503);
+    if (!state) return errorResponse("CHECKPOINT_READ_FAILED", 503);
+    if (state.comparisonComplete) {
+      const { error: finishError } = await db.from("ag_discovery_shadow_runs")
+        .update({ status: "complete", updated_at: new Date().toISOString() })
+        .eq("id", runId).eq("user_id", user.id).eq("status", "active");
+      if (finishError) return errorResponse("FINALIZE_FAILED", 503);
+      return NextResponse.json({ ...state, status: "complete" }, { headers });
+    }
+    return NextResponse.json(state, { headers });
   } catch (err) {
     const limited = isRateLimit(err);
     const { error: ckError } = await db.from("ag_discovery_shadow_checkpoints")
