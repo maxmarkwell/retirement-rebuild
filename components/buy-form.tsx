@@ -2,7 +2,6 @@
 
 import { useActionState, useState } from "react";
 import { AgRealFillForm, AgRealTrackingSetup } from "@/components/ag-real-tracking-form";
-import { AG_REAL_TRACKING_NAME } from "@/lib/ag-real-tracking/constants";
 import { addBuyTransaction } from "@/app/actions";
 import {
   initialActionState,
@@ -56,7 +55,7 @@ export default function BuyForm({
       {agRealSelected ? (
         <div className="mt-4">
           {agRealPortfolioId ? (
-            <AgRealFillForm portfolioId={agRealPortfolioId} />
+            <><AgRealFillForm portfolioId={agRealPortfolioId} /><a className="mt-3 inline-block text-sm font-semibold text-cyan-800 underline" href="/accelerated-growth/real-tracking">View AG real holdings and fill history</a></>
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-slate-700">Set up your separate AG Real Money tracking ledger once, then record completed brokerage purchases here.</p>
