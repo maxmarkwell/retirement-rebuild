@@ -28,7 +28,7 @@ assert.match(page, /calculatePortfolioAccounting/);
 assert.match(page, /market_quote_cache/);
 assert.match(page, /performanceVerified/);
 assert.match(dashboard, /p\.name !== AG_REAL_TRACKING_NAME/);
-assert.match(dashboard, /href="\/accelerated-growth\/real-tracking"/);
+assert.match(dashboard, /portfolio\.name === AG_REAL_TRACKING_NAME \? "\/accelerated-growth\/real-tracking"/);
 assert.match(regularBuy, /Real-money purchases must be recorded from the linked investment decision/);
 assert.match(regularBuy, /Accelerated Growth purchases must use the decision-linked deterministic AG execution path/);
 assert.match(constants, /AG_REAL_TRACKING_NAME/);
