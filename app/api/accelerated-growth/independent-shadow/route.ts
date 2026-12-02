@@ -36,10 +36,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [incumbent, universe] = await Promise.all([
-      runAcceleratedGrowthDiscovery(),
-      getDynamicDiscoveryUniverse(),
-    ]);
+    // Freeze one universe for both selectors. Matching counts alone cannot
+    // detect constituent drift between two independent screener fetches.
+    const universe = await getDynamicDiscoveryUniverse();
+    const incumbent = await runAcceleratedGrowthDiscovery({ universe });
     if (incumbent.rateLimited || incumbent.stoppedEarly || incumbent.errors.length > 0 ||
         incumbent.evaluatedCount !== incumbent.preselectedCount) {
       return NextResponse.json({
