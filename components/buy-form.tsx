@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { AgRealFillForm, AgRealTrackingSetup } from "@/components/ag-real-tracking-form";
+import { AG_REAL_TRACKING_NAME } from "@/lib/ag-real-tracking/constants";
 import { addBuyTransaction } from "@/app/actions";
 import {
   initialActionState,
@@ -15,11 +17,15 @@ type Portfolio = {
 
 type BuyFormProps = {
   portfolios: Portfolio[];
+  agRealPortfolioId?: string | null;
 };
 
 export default function BuyForm({
   portfolios,
+  agRealPortfolioId,
 }: BuyFormProps) {
+  const [selectedPortfolio, setSelectedPortfolio] = useState("");
+  const agRealSelected = selectedPortfolio === "ag-real-tracking";
   const [state, formAction, pending] = useActionState<
     ActionState,
     FormData
@@ -35,38 +41,35 @@ export default function BuyForm({
         Manually record a transaction in the selected portfolio. This does not place a brokerage order.
       </p>
 
-      <div className="mt-4">
-        <FormMessage state={state} />
+      <div className="mt-6">
+        <label htmlFor="buy_portfolio_id" className="mb-1 block text-sm font-medium text-gray-700">Portfolio</label>
+        <select id="buy_portfolio_id" required value={selectedPortfolio} onChange={e => setSelectedPortfolio(e.target.value)}
+          className="w-full rounded border border-gray-300 px-3 py-2">
+          <option value="">Select a portfolio</option>
+          <option value="ag-real-tracking">Accelerated Growth (Real Money)</option>
+          {portfolios.map((portfolio) => (
+            <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>
+          ))}
+        </select>
       </div>
 
-      <form
-        action={formAction}
-        className="mt-6 grid gap-4 md:grid-cols-2"
-      >
-        <div>
-          <label
-            htmlFor="buy_portfolio_id"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Portfolio
-          </label>
-
-          <select
-            id="buy_portfolio_id"
-            name="portfolio_id"
-            required
-            className="w-full rounded border border-gray-300 px-3 py-2"
-          >
-            <option value="">Select a portfolio</option>
-
-            {portfolios.map((portfolio) => (
-              <option key={portfolio.id} value={portfolio.id}>
-                {portfolio.name}
-              </option>
-            ))}
-          </select>
+      {agRealSelected ? (
+        <div className="mt-4">
+          {agRealPortfolioId ? (
+            <AgRealFillForm portfolioId={agRealPortfolioId} />
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-700">Set up your separate AG Real Money tracking ledger once, then record completed brokerage purchases here.</p>
+              <AgRealTrackingSetup />
+              <p className="text-xs text-slate-600">After setup, refresh Mission Control and select Accelerated Growth (Real Money) again. No trade is placed during setup.</p>
+            </div>
+          )}
         </div>
-
+      ) : selectedPortfolio ? (
+        <>
+          <div className="mt-4"><FormMessage state={state} /></div>
+          <form action={formAction} className="mt-6 grid gap-4 md:grid-cols-2">
+            <input type="hidden" name="portfolio_id" value={selectedPortfolio} />
         <div>
           <label
             htmlFor="buy_ticker"
@@ -184,7 +187,11 @@ export default function BuyForm({
             {pending ? "Recording..." : "Record Manual Buy"}
           </button>
         </div>
-      </form>
+          </form>
+        </>
+      ) : (
+        <p className="mt-3 text-sm text-slate-500">Choose a portfolio to enter a completed purchase.</p>
+      )}
     </div>
   );
 }
