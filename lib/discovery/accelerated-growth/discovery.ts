@@ -75,8 +75,10 @@ function isRateLimitError(error: unknown) {
   return /status 429|limit reach|rate limit/i.test(message);
 }
 
-export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?: string[] }): Promise<AgDiscoveryResult> {
-  const universe = await getDynamicDiscoveryUniverse();
+export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?: string[]; universe?: DynamicUniverseStock[] }): Promise<AgDiscoveryResult> {
+  // Optional injected snapshot keeps an A/B selector experiment on one identical
+  // universe while retaining the unchanged production default behavior.
+  const universe = options?.universe ?? await getDynamicDiscoveryUniverse();
   const byBucket = new Map<UniverseMarketCapBucket, DynamicUniverseStock[]>();
   for (const bucket of Object.keys(BUCKET_LIMITS) as UniverseMarketCapBucket[]) byBucket.set(bucket, []);
   for (const stock of universe) byBucket.get(stock.marketCapBucket)?.push(stock);
