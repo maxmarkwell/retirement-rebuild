@@ -12,7 +12,7 @@ import SharedContributionPreview from "@/components/shared-contribution-preview"
 import SharedContributionHistory from "@/components/shared-contribution-history";
 import SnapshotButton from "@/components/snapshot-button";
 import { getAgOperationalState } from "@/lib/discovery/accelerated-growth/operational-state";
-import { AG_REAL_TRACKING_NAME } from "@/lib/ag-real-tracking/constants";
+import { AG_REAL_TRACKING_NAME, AG_REAL_TRACKING_VERSION } from "@/lib/ag-real-tracking/constants";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -36,16 +36,19 @@ export default async function Home() {
 
   const { data: strategyEras, error: strategyErasError } = await supabase
     .from("portfolio_strategy_eras")
-    .select("portfolio_id, strategy_key, inception_at, reference_total_capital, execution_mode, ended_at")
+    .select("portfolio_id, strategy_key, strategy_version, inception_at, reference_total_capital, execution_mode, ended_at")
     .eq("strategy_key", "accelerated_growth")
-    .eq("execution_mode", "paper")
     .is("ended_at", null);
 
   if (strategyErasError) {
     throw new Error(`Unable to load Accelerated Growth strategy eras: ${strategyErasError.message}`);
   }
 
-  const agEraByPortfolioId = new Map((strategyEras ?? []).map((era) => [era.portfolio_id, era]));
+  const agEraByPortfolioId = new Map((strategyEras ?? []).filter(era => era.execution_mode === "paper").map((era) => [era.portfolio_id, era]));
+  const agRealTrackingPortfolioId = (portfolios ?? []).find(portfolio =>
+    portfolio.name === AG_REAL_TRACKING_NAME && portfolio.type === "real" && portfolio.is_real_money === true && portfolio.is_active === true &&
+    (strategyEras ?? []).some(era => era.portfolio_id === portfolio.id && era.execution_mode === "real" && era.strategy_version === AG_REAL_TRACKING_VERSION)
+  )?.id ?? null;
 
   const { data: contributions, error: contributionsError } = await supabase
     .from("contributions")
@@ -320,8 +323,7 @@ export default async function Home() {
           <h2 className="text-lg font-semibold text-slate-900">Operations</h2>
           <p className="mt-1 text-sm text-slate-500">Record activity when needed. Trades remain manually executed.</p>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <Link href="/accelerated-growth/real-tracking" className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm font-semibold text-cyan-900">AG Real Tracking: record an actual completed brokerage purchase →</Link>
-            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record buy</summary><div className="mt-4"><BuyForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term" && p.name !== AG_REAL_TRACKING_NAME)} /></div></details>
+            <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record buy</summary><div className="mt-4"><BuyForm agRealPortfolioId={agRealTrackingPortfolioId} portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term" && p.name !== AG_REAL_TRACKING_NAME)} /></div></details>
             <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record Dividend</summary><div className="mt-4"><DividendForm portfolios={(portfolios ?? []).filter(p => (p.type === "real" && p.is_real_money && p.name !== AG_REAL_TRACKING_NAME) || (p.type === "paper_active" && !p.is_real_money)).map(p => ({id:p.id,label:p.type === "real" ? "Permanent Capital" : "Accelerated Growth"}))} /></div></details>
             <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Record sell</summary><div className="mt-4"><SellForm portfolios={(portfolios ?? []).filter((p) => p.type !== "paper_long_term" && p.name !== AG_REAL_TRACKING_NAME)} /></div></details>
             <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold text-cyan-800">Contribution preview (read-only)</summary><SharedContributionPreview currentSharedCash={realAccounting?.cash ?? null} postingUiEnabled={process.env.SHARED_CONTRIBUTION_POSTING_ENABLED === "true" && process.env.SHARED_CONTRIBUTION_UI_ENABLED === "true"} /></details>
