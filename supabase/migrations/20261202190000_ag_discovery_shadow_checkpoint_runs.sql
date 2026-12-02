@@ -17,7 +17,7 @@ create table if not exists public.ag_discovery_shadow_checkpoints (
   user_id uuid not null references auth.users(id) on delete cascade,
   cohort text not null check (cohort in ('incumbent','shadow')),
   slot integer not null check (slot between 0 and 21),
-  symbol text not null check (symbol ~ '^[A-Z][A-Z0-9.-]{0,9}
+  symbol text not null check (length(symbol) between 1 and 10 and symbol = upper(symbol)),
   sector text,
   bucket text not null check (bucket in ('small','mid','large','mega')),
   status text not null default 'pending' check (status in ('pending','running','complete','failed')),
