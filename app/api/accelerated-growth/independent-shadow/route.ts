@@ -69,27 +69,37 @@ export async function GET(request: NextRequest) {
       status: string; fundamentalAcceleration: number; earningsConfirmation: number;
       businessQuality: number; valuationReward: number; fundamentalsScorable: boolean;
     }> = [];
-    // One at a time to keep vendor demand bounded and observable.
-    for (const entry of manifest.selected) {
-      let candidate;
-      try {
-        candidate = await evaluateAcceleratedGrowthCandidate(entry.symbol);
-      } catch (error) {
+    // Match the existing Discovery ceiling of three concurrent evaluations.
+    // Do not publish any partial result if any request in a batch fails.
+    for (let offset = 0; offset < manifest.selected.length; offset += 3) {
+      const batch = manifest.selected.slice(offset, offset + 3);
+      const results = await Promise.all(batch.map(async (entry) => {
+        try {
+          return { entry, candidate: await evaluateAcceleratedGrowthCandidate(entry.symbol), error: null };
+        } catch (error) {
+          return { entry, candidate: null, error };
+        }
+      }));
+      const failed = results.find(result => result.error != null);
+      if (failed) {
         return NextResponse.json({
-          error: isLimited(error) ? "SHADOW_VENDOR_RATE_LIMIT" : "SHADOW_EVALUATION_INCOMPLETE",
+          error: isLimited(failed.error) ? "SHADOW_VENDOR_RATE_LIMIT" : "SHADOW_EVALUATION_INCOMPLETE",
           completedShadowCount: shadow.length, requestedShadowCount: manifest.selected.length,
           partialFindingsPromoted: false, executionEnabled: false, persisted: false,
         }, { status: 503, headers });
       }
-      shadow.push({
-        symbol: entry.symbol, bucket: entry.bucket, sector: entry.sector,
-        quantitativeScore: candidate.score.total, status: candidate.score.status,
-        fundamentalAcceleration: candidate.score.components.fundamentalAcceleration,
-        earningsConfirmation: candidate.score.components.earningsConfirmation,
-        businessQuality: candidate.score.components.businessQuality,
-        valuationReward: candidate.score.components.valuationReward,
-        fundamentalsScorable: candidate.acceleration.dataQuality.eligibleForScoring,
-      });
+      for (const { entry, candidate } of results) {
+        if (!candidate) throw new Error("Incomplete shadow batch.");
+        shadow.push({
+          symbol: entry.symbol, bucket: entry.bucket, sector: entry.sector,
+          quantitativeScore: candidate.score.total, status: candidate.score.status,
+          fundamentalAcceleration: candidate.score.components.fundamentalAcceleration,
+          earningsConfirmation: candidate.score.components.earningsConfirmation,
+          businessQuality: candidate.score.components.businessQuality,
+          valuationReward: candidate.score.components.valuationReward,
+          fundamentalsScorable: candidate.acceleration.dataQuality.eligibleForScoring,
+        });
+      }
     }
 
     const incumbentRows = incumbent.candidates.map(c => ({
