@@ -5,7 +5,7 @@ const home = fs.readFileSync("app/page.tsx", "utf8");
 const ag = fs.readFileSync("components/ag-real-tracking-form.tsx", "utf8");
 const action = fs.readFileSync("app/ag-real-tracking-actions.ts", "utf8");
 const existing = fs.readFileSync("app/actions.ts", "utf8");
-assert.match(buy, /Accelerated Growth \(Real Money\)/);
+assert.match(buy, /<option value="ag-real-tracking">Accelerated Growth<\/option>/);
 assert.match(buy, /selectedPortfolio === "ag-real-tracking"/);
 assert.match(buy, /<AgRealFillForm portfolioId=\{agRealPortfolioId\}/);
 assert.match(buy, /<AgRealTrackingSetup \/>/);
