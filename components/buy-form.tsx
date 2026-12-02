@@ -45,7 +45,7 @@ export default function BuyForm({
         <select id="buy_portfolio_id" required value={selectedPortfolio} onChange={e => setSelectedPortfolio(e.target.value)}
           className="w-full rounded border border-gray-300 px-3 py-2">
           <option value="">Select a portfolio</option>
-          <option value="ag-real-tracking">Accelerated Growth (Real Money)</option>
+          <option value="ag-real-tracking">Accelerated Growth</option>
           {portfolios.map((portfolio) => (
             <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>
           ))}
@@ -60,7 +60,7 @@ export default function BuyForm({
             <div className="space-y-3">
               <p className="text-sm text-slate-700">Set up your separate AG Real Money tracking ledger once, then record completed brokerage purchases here.</p>
               <AgRealTrackingSetup />
-              <p className="text-xs text-slate-600">After setup, refresh Mission Control and select Accelerated Growth (Real Money) again. No trade is placed during setup.</p>
+              <p className="text-xs text-slate-600">After setup, refresh Mission Control and select Accelerated Growth again. No trade is placed during setup.</p>
             </div>
           )}
         </div>
