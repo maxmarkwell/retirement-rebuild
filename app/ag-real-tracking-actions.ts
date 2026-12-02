@@ -4,9 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { recordBuyTransaction } from "@/lib/portfolio/record-buy";
 import type { ActionState } from "@/lib/forms/action-state";
-
-export const AG_REAL_TRACKING_NAME = "Accelerated Growth (Real Tracking)";
-export const AG_REAL_TRACKING_VERSION = "ag-real-discretionary-tracking-v1";
+import { AG_REAL_TRACKING_NAME, AG_REAL_TRACKING_VERSION } from "@/lib/ag-real-tracking/constants";
 
 const failure = (message: string): ActionState => ({ success: false, message });
 
