@@ -5,6 +5,8 @@ on:
     paths:
       - 'app/api/accelerated-growth/targeted-research-pilot/**'
       - 'tests/ag-targeted-research/**'
+      - 'app/api/accelerated-growth/committee-pilot/**'
+      - 'tests/ag-committee-pilot/**'
       - '.github/workflows/ag-targeted-research.yml'
   workflow_dispatch:
 
@@ -19,5 +21,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/ag-targeted-research/check.cjs
+      - run: node tests/ag-committee-pilot/check.cjs
       - run: npx next typegen
       - run: npx tsc --noEmit
