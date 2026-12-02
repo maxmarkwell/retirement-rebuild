@@ -51,8 +51,10 @@ export default function AgShadowCheckpoints() {
   const rows = state?.rows ?? [];
   const incomplete = rows.filter(r=>r.status==="pending").length;
   const running = rows.some(r=>r.status==="running");
-  const blocked = !state?.runId || !["active","paused_rate_limit"].includes(state.status) || running;
-  const nextDisabled = busy || blocked || state?.status === "paused_rate_limit";
+  const pauseExpired = state?.status === "paused_rate_limit" && !!state.pausedAt &&
+    Date.now() - new Date(state.pausedAt).getTime() >= 6 * 60 * 60 * 1000;
+  const runnable = state?.status === "active" || pauseExpired;
+  const nextDisabled = busy || !state?.runId || !runnable || running;
   return <div className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold">Independent Discovery comparison</h2>
@@ -68,10 +70,10 @@ export default function AgShadowCheckpoints() {
           <p className="mt-1 text-xs text-slate-600">Incumbent {state.progress?.incumbentCompleted ?? 0}/22 · Independent shadow {state.progress?.shadowCompleted ?? 0}/22 · Pending {incomplete}</p>
           <p className="mt-1 text-xs text-slate-600">Run ID: {state.runId} · Status: {state.status}</p>
           {state.status==="paused_rate_limit" && <p className="mt-2 text-sm text-amber-800">Vendor limit detected. The run is paused for at least six hours; a daily quota may require longer. Completed checkpoints remain saved.</p>}
-          {state.status==="active" && !state.comparisonComplete && !running &&
+          {(state.status==="active" || state.status==="paused_rate_limit") && !state.comparisonComplete && !running &&
             <button type="button" disabled={nextDisabled} onClick={()=>submit("next")}
               className="mt-4 rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-              {busy?"Evaluating...":"Evaluate next ONE company (vendor credits)"}
+              {busy?"Evaluating...":state.status==="paused_rate_limit" ? "Resume next ONE company after cooldown" : "Evaluate next ONE company (vendor credits)"}
             </button>}
           {state.comparisonComplete && <p className="mt-3 text-sm font-semibold">All candidates scored. Incumbent ADVANCE {state.comparison?.incumbentAdvanceCount}; independent shadow ADVANCE {state.comparison?.shadowAdvanceCount}. These are not investment decisions.</p>}
         </>}
