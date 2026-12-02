@@ -75,23 +75,30 @@ function isRateLimitError(error: unknown) {
   return /status 429|limit reach|rate limit/i.test(message);
 }
 
-export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?: string[]; universe?: DynamicUniverseStock[] }): Promise<AgDiscoveryResult> {
-  // Optional injected snapshot keeps an A/B selector experiment on one identical
-  // universe while retaining the unchanged production default behavior.
-  const universe = options?.universe ?? await getDynamicDiscoveryUniverse();
+/** Deterministic zero-vendor selection used by both live Discovery and A/B manifests. */
+export function preselectAgUniverse(universe: readonly DynamicUniverseStock[]) {
   const byBucket = new Map<UniverseMarketCapBucket, DynamicUniverseStock[]>();
   for (const bucket of Object.keys(BUCKET_LIMITS) as UniverseMarketCapBucket[]) byBucket.set(bucket, []);
   for (const stock of universe) byBucket.get(stock.marketCapBucket)?.push(stock);
 
   const eligibleUniverseCount = universe.filter(passesAgTradabilityGate).length;
   const selected: Preselected[] = [];
-  let reassessmentSelectedCount = 0;
   const bucketSelectionCounts = { small: 0, mid: 0, large: 0, mega: 0 } as Record<UniverseMarketCapBucket, number>;
   for (const bucket of Object.keys(BUCKET_LIMITS) as UniverseMarketCapBucket[]) {
     const bucketSelected = selectBucket(byBucket.get(bucket) ?? [], BUCKET_LIMITS[bucket]);
     bucketSelectionCounts[bucket] = bucketSelected.length;
     selected.push(...bucketSelected);
   }
+
+  return { selected, eligibleUniverseCount, bucketSelectionCounts };
+}
+
+export async function runAcceleratedGrowthDiscovery(options?: { reassessSymbols?: string[]; universe?: DynamicUniverseStock[] }): Promise<AgDiscoveryResult> {
+  // Optional injected snapshot keeps an A/B selector experiment on one identical
+  // universe while retaining the unchanged production default behavior.
+  const universe = options?.universe ?? await getDynamicDiscoveryUniverse();
+  const { selected, eligibleUniverseCount, bucketSelectionCounts } = preselectAgUniverse(universe);
+  let reassessmentSelectedCount = 0;
 
   // Unresolved research WATCHes are first-class reassessment candidates. They do
   // not need to win the zero-call selector again, but they must still exist in
