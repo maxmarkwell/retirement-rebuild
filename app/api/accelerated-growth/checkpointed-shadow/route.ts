@@ -66,13 +66,18 @@ async function snapshot(db: Awaited<ReturnType<typeof createClient>>, userId: st
 export async function GET(request: NextRequest) {
   const { db, user } = await authed();
   if (!user) return errorResponse("AUTH_REQUIRED", 401);
-  const runId = request.nextUrl.searchParams.get("runId");
-  if (!runId || !/^[0-9a-f-]{36}$/i.test(runId)) {
-    return NextResponse.json({ status: "NO_RUN_ID", instructions:
-      "POST {action:'start'} to create a frozen 44-symbol experiment (screener calls only), then POST {action:'next',runId} explicitly for each one-company fundamental evaluation. GET ?runId=... resumes the status at zero vendor cost.",
+  let runId = request.nextUrl.searchParams.get("runId");
+  if (!runId) {
+    const { data: recent, error: lookupError } = await db.from("ag_discovery_shadow_runs")
+      .select("id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1);
+    if (lookupError) return errorResponse("RUN_LOOKUP_FAILED", 503);
+    runId = recent?.[0]?.id ?? null;
+    if (!runId) return NextResponse.json({ status: "NO_RUN",
+      instructions: "Start a frozen cohort first; each subsequent explicit Next action evaluates one company.",
       vendorFundedEvaluationsPerNext: 1, vendorFundedEvaluationsOnGet: 0,
-      persistedInvestmentDecisions: false, executionEnabled: false }, { headers });
+      executionEnabled: false, persistedInvestmentDecisions: false }, { headers });
   }
+  if (!/^[0-9a-f-]{36}$/i.test(runId)) return errorResponse("VALID_RUN_ID_REQUIRED", 400);
   const run = await snapshot(db, user.id, runId);
   return run ? NextResponse.json(run, { headers }) : errorResponse("RUN_NOT_FOUND", 404);
 }
