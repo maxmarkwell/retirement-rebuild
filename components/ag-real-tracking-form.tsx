@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { initializeAgRealTracking, recordDiscretionaryAgRealBuy } from "@/app/ag-real-tracking-actions";
 import { initialActionState } from "@/lib/forms/action-state";
 import FormMessage from "@/components/form-message";
@@ -21,6 +21,7 @@ export function AgRealTrackingSetup() {
 
 export function AgRealFillForm({portfolioId}: {portfolioId:string}) {
   const [state, action, pending] = useActionState(recordDiscretionaryAgRealBuy, initialActionState);
+  const [executionIso, setExecutionIso] = useState("");
   return <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <h2 className="text-lg font-semibold">Record completed E*TRADE purchase</h2>
     <p className="mt-2 text-sm text-slate-600">For actual completed fills only. No order is placed. This is your discretionary real-money experiment, not a saved AI Committee authorization or an AG deterministic position-sizing instruction.</p>
@@ -30,7 +31,7 @@ export function AgRealFillForm({portfolioId}: {portfolioId:string}) {
       <label className="text-sm font-medium">Shares purchased<input name="quantity" type="number" min="0.001" step="0.001" required className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label>
       <label className="text-sm font-medium">Actual fill price per share ($)<input name="price_per_share" type="number" min="0.000001" step="0.000001" required className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label>
       <label className="text-sm font-medium">Fees ($)<input name="fees" type="number" min="0" step="0.01" defaultValue="0" required className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label>
-      <label className="text-sm font-medium">Execution date and time (local)<input name="transaction_date" type="datetime-local" required className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label>
+      <label className="text-sm font-medium">Execution date and time (your local time)<input type="datetime-local" required onChange={e => setExecutionIso(e.target.value ? new Date(e.target.value).toISOString() : "")} className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label><input type="hidden" name="transaction_date" value={executionIso} />
       <label className="text-sm font-medium">Brokerage fill reference (optional)<input name="brokerage_reference" maxLength={100} className="mt-1 block w-full rounded border border-slate-300 px-3 py-2" /></label>
       <div className="sm:col-span-2"><button disabled={pending} type="submit" className="rounded bg-slate-900 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Recording..." : "Record actual completed buy"}</button></div>
       <div className="sm:col-span-2"><FormMessage state={state} /></div>
