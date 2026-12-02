@@ -15,3 +15,4 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit --incremental false
       - run: node tests/ag-deadline-guard/check.cjs
+      - run: node tests/ag-committee-pilot/check.cjs
