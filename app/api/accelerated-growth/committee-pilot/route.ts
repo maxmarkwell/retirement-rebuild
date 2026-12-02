@@ -18,7 +18,7 @@ const maximumQuoteAgeMs = 72 * 60 * 60 * 1000;
  * No persistence, portfolio writes, BUY sizing, trade execution or order path.
  * No trust is placed in a browser-supplied prior research artifact.
  */
-export function assessPilotValuation(snapshot: AgValuationSnapshot, nowMs: number): string[] {
+function assessPilotValuation(snapshot: AgValuationSnapshot, nowMs: number): string[] {
   const reasons: string[] = [];
   const quoteTime = snapshot.reconciliation.quoteTimestamp
     ? Date.parse(snapshot.reconciliation.quoteTimestamp) : NaN;
