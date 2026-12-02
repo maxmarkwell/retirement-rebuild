@@ -11,6 +11,7 @@ on:
       - 'app/ag-real-tracking-actions.ts'
       - 'app/accelerated-growth/real-tracking/**'
       - 'components/ag-real-tracking-form.tsx'
+      - 'components/buy-form.tsx'
       - 'lib/ag-real-tracking/**'
       - 'tests/ag-real-tracking/**'
       - 'app/page.tsx'
@@ -31,5 +32,6 @@ jobs:
       - run: node tests/ag-targeted-research/check.cjs
       - run: node tests/ag-committee-pilot/check.cjs
       - run: node tests/ag-real-tracking/check.cjs
+      - run: node tests/ag-real-tracking/selector-check.cjs
       - run: npx next typegen
       - run: npx tsc --noEmit
