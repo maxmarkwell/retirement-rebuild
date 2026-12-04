@@ -19,7 +19,7 @@ assert.equal(seen.filings[0].filed,"2026-12-03");
 assert.ok(seen.filings[0].sourceUrl.endsWith("/000143774926038838/idt20261203_8k.htm"));
 assert.equal(inspect(1005731,"2026-12-02","2026-09-10",fixture).filings.length,1);
 assert.equal(inspect(1005731,"2026-12-04","2026-12-04",fixture).filings.length,0);
-assert.equal(inspect(1005731,"2026-12-04",null,fixture).filings.length,3);
+assert.equal(inspect(1005731,"2026-12-04",null,fixture).filings.length,2); // Future-dated Item 2.02 remains excluded.
 assert.throws(()=>inspect(200,"2026-12-04",null,fixture));
 const malformed=structuredClone(fixture);delete malformed.filings.recent.items;
 assert.equal(inspect(1005731,"2026-12-04",null,malformed).status,"EVIDENCE_GAP");
