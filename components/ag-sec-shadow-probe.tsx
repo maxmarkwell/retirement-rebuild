@@ -51,7 +51,7 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
       Investigate three previously overlooked independent-shadow REVIEW candidates
       using original annual SEC 10-K financial facts. This manually initiated
       probe makes at most four free SEC requests and no paid FMP or AI calls.
-      It now compares original 10-K annual facts with original 10-Q same-quarter growth and margin evidence, not a BUY
+      It compares original 10-K annual facts with matched original 10-Q quarterly data. Newly furnished 8-K earnings releases may contain more recent financial results and are not covered. This is not a BUY
       recommendation. Emerging opportunities, catalysts, and valuation gaps
       require additional research.
     </p>
@@ -72,7 +72,7 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
         {candidate.sourceUrl&&<a className="mt-1 inline-block text-xs text-cyan-800 underline"
           href={candidate.sourceUrl} target="_blank" rel="noopener noreferrer">Source: SEC Company Facts</a>}
         {candidate.quarterly && <div className="mt-3 rounded-md bg-slate-50 p-3">
-          <p className="text-sm font-semibold">Latest quarterly SEC check: {candidate.quarterly.status.replaceAll("_"," ")}</p>
+          <p className="text-sm font-semibold">Latest matched original 10-Q comparison: {candidate.quarterly.status.replaceAll("_"," ")}</p>
           {candidate.quarterly.periods && <p className="text-xs text-slate-500">Comparable quarter ends: {candidate.quarterly.periods.prior.end} and {candidate.quarterly.periods.latest.end}</p>}
           {candidate.quarterly.revenueGrowthPct!==null && <p className="text-sm">Year-over-year revenue: {candidate.quarterly.revenueGrowthPct.toFixed(1)}%</p>}
           {candidate.quarterly.operatingIncomeGrowthPct!==null && <p className="text-sm">Year-over-year operating income: {candidate.quarterly.operatingIncomeGrowthPct.toFixed(1)}%</p>}
