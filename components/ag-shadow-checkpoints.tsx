@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AgSecShadowProbe from "./ag-sec-shadow-probe";
 
 type Row = {
   cohort: string; slot: number; symbol: string; sector: string | null;
@@ -80,6 +81,7 @@ export default function AgShadowCheckpoints() {
       {message && <p role="alert" className="mt-3 text-sm text-amber-800">{message}</p>}
       {state?.notice && <p className="mt-3 text-xs text-slate-600">{state.notice}</p>}
     </section>
+    {state?.comparisonComplete && state.runId && <AgSecShadowProbe runId={state.runId} />}
     {rows.length > 0 && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold">Saved research checkpoints</h2>
       <p className="mt-1 text-xs text-slate-600">Partial scores are diagnostic only and must not be promoted to Committee or investment decisions.</p>

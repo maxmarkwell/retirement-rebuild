@@ -1,0 +1,96 @@
+import {NextRequest,NextResponse} from "next/server";
+import {createClient} from "@/lib/supabase/server";
+import {inspectSecAnnualShadow} from "@/lib/discovery/accelerated-growth/sec-shadow-probe";
+
+export const dynamic="force-dynamic";
+export const maxDuration=90;
+const headers={"Cache-Control":"private, no-store"};
+const error=(code:string,status:number)=>NextResponse.json({
+  error:code,paidVendorRequests:0,transactionsWritten:false,executionEnabled:false,
+},{status,headers});
+const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
+async function secGet(url:string,agent:string) {
+  const response=await fetch(url,{
+    headers:{"User-Agent":agent,Accept:"application/json"},
+    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(17000),
+  });
+  if(!response.ok)throw Error("SEC_HTTP_"+response.status);
+  const size=response.headers.get("content-length");
+  if(size&&Number(size)>12_000_000)throw Error("SEC_PAYLOAD_TOO_LARGE");
+  const data:unknown=await response.json();
+  if(!object(data))throw Error("SEC_INVALID_JSON");
+  return data;
+}
+
+/**
+ * User-triggered, SEC-only probe of 3 *not-yet-deep-researched* independent
+ * shadow REVIEW cases from the latest completed 44-company run.
+ * Deliberately does NOT claim full-market scanning or economic attractiveness.
+ */
+export async function POST(request:NextRequest){
+  const db=await createClient();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user)return error("AUTH_REQUIRED",401);
+  const origin=request.headers.get("origin");
+  if(!origin||origin!==new URL(request.url).origin)return error("SAME_ORIGIN_REQUIRED",403);
+  let input:unknown;
+  try{input=await request.json();}catch{return error("INVALID_BODY",400);}
+  if(!object(input)||Object.keys(input).some(k=>k!=="runId")||
+     (input.runId!==undefined&&
+       (typeof input.runId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.runId))))
+    return error("RUN_ID_OR_BODY_INVALID",400);
+  const agent=process.env.SEC_USER_AGENT;
+  if(!agent||!/\S+@\S+\.\S+/.test(agent))return error("SEC_CONTACT_NOT_CONFIGURED",503);
+  const runQuery=db.from("ag_discovery_shadow_runs").select("id,status,method")
+    .eq("user_id",user.id).eq("status","complete");
+  const {data:runs,error:runError}=input.runId
+    ?await runQuery.eq("id",input.runId as string).limit(1)
+    :await runQuery.order("created_at",{ascending:false}).limit(1);
+  if(runError||!runs?.length)return error("COMPLETED_SHADOW_RUN_NOT_FOUND",404);
+  const run=runs[0];
+  const {data:rows,error:rowError}=await db.from("ag_discovery_shadow_checkpoints")
+    .select("cohort,symbol,status,score").eq("run_id",run.id).eq("user_id",user.id);
+  if(rowError||!rows||rows.length!==44||rows.some(r=>r.status!=="complete"))
+    return error("COMPLETE_44_SNAPSHOT_REQUIRED",409);
+  const candidates=rows.filter(r=>r.cohort==="shadow"&&
+      object(r.score)&&r.score.status==="REVIEW"&&
+      typeof r.score.total==="number"&&Number.isFinite(r.score.total))
+    .sort((a,b)=>Number((b.score as {total:number}).total)-Number((a.score as {total:number}).total)||
+      a.symbol.localeCompare(b.symbol)).slice(0,3);
+  if(candidates.length<3)return error("INSUFFICIENT_SHADOW_REVIEW_CANDIDATES",409);
+  const asOf=new Date().toISOString().slice(0,10);
+  let mapping:Record<string,unknown>;
+  try{mapping=await secGet("https://www.sec.gov/files/company_tickers.json",agent);}
+  catch{return error("SEC_ISSUER_MAP_UNAVAILABLE",503);}
+  const tickers=Object.values(mapping).filter(object);
+  const results=[];
+  // 3 companyfacts lookups, sequential to honor SEC fair-access guidance.
+  for(const candidate of candidates) {
+    const matches=tickers.filter(x=>x.ticker===candidate.symbol&&
+      Number.isInteger(x.cik_str)&&Number(x.cik_str)>0);
+    if(matches.length!==1){
+      results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
+        gaps:["SEC_TICKER_CIK_NOT_UNIQUE"],report:null});continue;
+    }
+    const cik=Number(matches[0].cik_str);
+    const url="https://data.sec.gov/api/xbrl/companyfacts/CIK"+
+      String(cik).padStart(10,"0")+".json";
+    try{
+      const facts=await secGet(url,agent);
+      const result=inspectSecAnnualShadow(candidate.symbol,cik,asOf,facts);
+      results.push(result);
+    }catch{
+      results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
+        gaps:["SEC_SOURCE_OR_ANNUAL_VALIDATION_FAILED"],report:null});
+    }
+  }
+  return NextResponse.json({
+    version:"ag-sec-shadow-probe-v1",runId:run.id,asOf,
+    sourceCohort:"shadow",candidateSelection:"TOP_3_SHADOW_REVIEW_QUANT_SCORES",
+    selectionPurpose:"FIXED_COMPARATIVE_RESEARCH_SAMPLE_NOT_ECONOMIC_RANKING",
+    candidates:results,secRequestsMax:4,paidVendorRequests:0,
+    durableCheckpointWritten:false,committeeDecisionsIssued:0,
+    transactionsWritten:false,executionEnabled:false,
+    notice:"Annual SEC trends may suggest financial acceleration or turnaround. SEC facts do not independently establish emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
+  },{headers});
+}
