@@ -20,3 +20,4 @@ jobs:
       - run: node tests/ag-equity-cash-hurdle/check.cjs
       - run: node tests/ag-opportunity-intake/check.cjs
       - run: node tests/ag-sec-shadow-opportunity-probe/check.cjs
+      - run: node tests/ag-sec-quarterly-inflection/check.cjs
