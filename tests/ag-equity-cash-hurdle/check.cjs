@@ -60,7 +60,7 @@ assert.throws(() => build("INF", Infinity, 2e9));
 assert.throws(() => build("NAN", 5e9, NaN));
 const evaluator = fs.readFileSync("lib/discovery/accelerated-growth/evaluate.ts","utf8");
 assert.match(evaluator, /economicCashHurdle: assessAgEquityCashHurdles/);
-assert.match(evaluator, /latestAnnualReportedFreeCashFlowUsd: fundamentals\.freeCashFlow/);
+assert.match(evaluator, /latestAnnualReportedFreeCashFlowUsd: fundamentals\.freeCashFlow != null/);
 const selection = fs.readFileSync("lib/discovery/accelerated-growth/discovery.ts","utf8");
 assert.doesNotMatch(selection, /economicCashHurdle|assessAgEquityCashHurdles/);
 assert.doesNotMatch(source, /fetch\(|\.from\(|getOpenAIClient|executeTransactions|InvestmentCommittee/);
