@@ -13,6 +13,14 @@ type Finding = {
     missing:string[];
   }|null;
   economicsMissing?:string[];
+  quarterly?:{
+    status:"SIGNALS_PRESENT"|"NO_MECHANICAL_SIGNAL"|"EVIDENCE_GAP";
+    revenueGrowthPct:number|null; operatingIncomeGrowthPct:number|null;
+    operatingMarginChangePp:number|null;
+    periods?:{latest:{end:string};prior:{end:string}}|null;
+    signals:Array<{path:string;mechanism:string;observation:string}>;
+    gaps:string[];
+  };
 };
 type Probe = {
   error?:string;runId?:string;asOf?:string;
@@ -43,7 +51,7 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
       Investigate three previously overlooked independent-shadow REVIEW candidates
       using original annual SEC 10-K financial facts. This manually initiated
       probe makes at most four free SEC requests and no paid FMP or AI calls.
-      It looks for historical acceleration and potential turnarounds, not a BUY
+      It now compares original 10-K annual facts with original 10-Q same-quarter growth and margin evidence, not a BUY
       recommendation. Emerging opportunities, catalysts, and valuation gaps
       require additional research.
     </p>
@@ -63,6 +71,15 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
         </div>
         {candidate.sourceUrl&&<a className="mt-1 inline-block text-xs text-cyan-800 underline"
           href={candidate.sourceUrl} target="_blank" rel="noopener noreferrer">Source: SEC Company Facts</a>}
+        {candidate.quarterly && <div className="mt-3 rounded-md bg-slate-50 p-3">
+          <p className="text-sm font-semibold">Latest quarterly SEC check: {candidate.quarterly.status.replaceAll("_"," ")}</p>
+          {candidate.quarterly.periods && <p className="text-xs text-slate-500">Comparable quarter ends: {candidate.quarterly.periods.prior.end} and {candidate.quarterly.periods.latest.end}</p>}
+          {candidate.quarterly.revenueGrowthPct!==null && <p className="text-sm">Year-over-year revenue: {candidate.quarterly.revenueGrowthPct.toFixed(1)}%</p>}
+          {candidate.quarterly.operatingIncomeGrowthPct!==null && <p className="text-sm">Year-over-year operating income: {candidate.quarterly.operatingIncomeGrowthPct.toFixed(1)}%</p>}
+          {candidate.quarterly.operatingMarginChangePp!==null && <p className="text-sm">Operating-margin change: {candidate.quarterly.operatingMarginChangePp.toFixed(1)} percentage points</p>}
+          {candidate.quarterly.signals.map((signal,i)=><p key={i} className="mt-2 text-sm">{signal.path.replaceAll("_"," ")}: {signal.observation}</p>)}
+          {!!candidate.quarterly.gaps.length && <p className="mt-1 text-xs text-amber-800">Quarterly limitations: {candidate.quarterly.gaps.join(", ")}</p>}
+        </div>}
         {candidate.report?.signals.map((signal,i)=><p key={i} className="mt-2 text-sm text-slate-700">
           <span className="font-semibold">{signal.path.replaceAll("_"," ")}:</span> {signal.observation}
           <span className="text-xs text-slate-500"> ({signal.periodEnd})</span>
