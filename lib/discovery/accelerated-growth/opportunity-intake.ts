@@ -63,7 +63,7 @@ export type OpportunityIntakeReport = {
   executionEnabled: false;
 };
 const validDate = (x: unknown): x is string =>
-  typeof x === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(x) &&
+  typeof x === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x) &&
   !Number.isNaN(Date.parse(x + "T00:00:00Z"));
 const meaningful = (x: unknown): x is string =>
   typeof x === "string" && x.trim().length >= 12 && x.trim().length <= 2000;
