@@ -54,9 +54,14 @@ export async function evaluateAcceleratedGrowthCandidate(symbol: string) {
     // Additive research diagnostic: zero extra vendor requests and no rank/BUY effect.
     economicCashHurdle: assessAgEquityCashHurdles({
       symbol: normalizedSymbol,
-      marketCapUsd: fundamentals.marketCap,
-      latestAnnualReportedFreeCashFlowUsd: fundamentals.freeCashFlow,
-      fiscalYear: fundamentals.fiscalYear,
+      // Do not let malformed optional vendor values turn a successfully
+      // evaluated candidate into a failed Discovery run.
+      marketCapUsd: fundamentals.marketCap != null && Number.isFinite(fundamentals.marketCap) && fundamentals.marketCap > 0
+        ? fundamentals.marketCap : null,
+      latestAnnualReportedFreeCashFlowUsd: fundamentals.freeCashFlow != null && Number.isFinite(fundamentals.freeCashFlow)
+        ? fundamentals.freeCashFlow : null,
+      fiscalYear: fundamentals.fiscalYear != null && /^\\d{4}$/.test(fundamentals.fiscalYear)
+        ? fundamentals.fiscalYear : null,
     }),
     acceleration,
     earnings: {
