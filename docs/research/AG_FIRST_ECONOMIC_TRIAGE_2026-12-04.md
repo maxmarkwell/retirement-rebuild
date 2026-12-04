@@ -40,6 +40,18 @@ Formula, with no distributions and constant share count: `Required terminal annu
 
 At a hypothetical **25×** terminal price/FCF, a **10%** annualized price return implies **~$14.03B** of annual cash flow in year three, **2.15×** the trailing $6.537B, or **~29% compound annual growth** in this cash-flow measure. Even maintaining the same stock price at 25× requires $10.54B in cash generation, **1.61×** trailing levels. These are requirements *conditional on the multiples*, not predicted outcomes.
 
+**Revenue and cash-conversion bridge:** The FY2026 SEC 10-K reports **$23.232690B** revenue. The September 2026 quarter reports **$8.219418B**, versus **$5.324173B** in the prior-year quarter. Thus TTM revenue is **$26.127935B** and the trailing CFO-less-capex proxy represents **25.0%** of revenue. [FY2026 10-K](https://www.sec.gov/Archives/edgar/data/707549/000070754926000037/lrcx-20260628.htm); [Q1 FY2027 10-Q](https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/lrcx-20260927.htm).
+
+A terminal **$14.03B** annual cash-flow requirement for the 10%-return/25× case would imply:
+
+| Hypothetical terminal cash flow/revenue | Required year-three revenue | CAGR from $26.128B TTM revenue |
+| --- | ---: | ---: |
+| 25% (approximately current TTM proxy) | **$56.1B** | **29.0%** |
+| 30% | **$46.8B** | **21.4%** |
+| 35% | **$40.1B** | **15.3%** |
+
+These are **inverse requirements**, not forecasts of future revenue or margins. The unusually high September 2026 quarterly CFO-less-capex margin was ~**39.4%** (quarterly CFO $3.497652B, capital spending $0.257697B, revenue $8.219418B). That quarter included **$0.535413B** positive changes in operating assets and liabilities, so extrapolating this quarterly cash conversion as a sustainable margin would be hazardous. A defensible investment thesis must explain whether future cash flow is supported by durable operating economics, ordinary collections, or temporary working-capital movements. [SEC Q1 FY2027 10-Q](https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/lrcx-20260927.htm).
+
 **Balance-sheet cross-check:** The Sept 27, 2026 SEC 10-Q reports $7.437384B cash and cash equivalents; $3.731958B long-term debt and finance lease obligations; $0.003486B current portion. Naïve reported net cash is **$3.701940B**, before restrictions, working-capital needs, other investments or contingent claims. These amounts are dated **September 27**, not forecast terminal cash and debt. [SEC September 2026 10-Q](https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/lrcx-20260927.htm).
 
 **Research decision:** No supported fair-value estimate or BUY/WATCH/REJECT is claimed. We should test whether $14B terminal annual cash flow is plausible under independently sourced revenues, wafer-fab-equipment market growth, cash-conversion rates, cyclicality, capex and share-count scenarios. If plausible only with unrealistic top-of-cycle assumptions, the current $210.94 could offer poor compensated upside despite excellent quantitative fundamentals. If conservative cash-flow scenarios support it, the opportunity could warrant full Deep Research.
