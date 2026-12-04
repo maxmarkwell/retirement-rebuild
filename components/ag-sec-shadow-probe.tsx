@@ -1,0 +1,82 @@
+"use client";
+
+import {useState} from "react";
+
+type Finding = {
+  symbol:string;
+  result:"SIGNALS_PRESENT"|"NO_MECHANICAL_SIGNAL"|"EVIDENCE_GAP";
+  gaps?:string[];
+  sourceUrl?:string;
+  report?:{
+    signals:Array<{path:string;mechanism:string;observation:string;periodEnd:string}>;
+    fiscalEnds:string[];
+    missing:string[];
+  }|null;
+  economicsMissing?:string[];
+};
+type Probe = {
+  error?:string;runId?:string;asOf?:string;
+  candidateSelection?:string;paidVendorRequests?:number;
+  candidates?:Finding[];notice?:string;
+};
+
+export default function AgSecShadowProbe({runId}:{runId:string}) {
+  const [busy,setBusy]=useState(false);
+  const [response,setResponse]=useState<Probe|null>(null);
+  async function investigate(){
+    if(busy)return;
+    setBusy(true);setResponse(null);
+    try{
+      const result=await fetch("/api/accelerated-growth/sec-shadow-opportunity-probe",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({runId}),
+      });
+      const data=await result.json() as Probe;
+      setResponse(result.ok?data:{error:data.error??"SEC probe unavailable."});
+    }catch{setResponse({error:"SEC research request interrupted; no trades or portfolio writes were made."});}
+    finally{setBusy(false);}
+  }
+  return <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 className="text-lg font-semibold">Opportunity Hunter: public filing probe</h2>
+    <p className="mt-2 text-sm text-slate-600">
+      Investigate three previously overlooked independent-shadow REVIEW candidates
+      using original annual SEC 10-K financial facts. This manually initiated
+      probe makes at most four free SEC requests and no paid FMP or AI calls.
+      It looks for historical acceleration and potential turnarounds, not a BUY
+      recommendation. Emerging opportunities, catalysts, and valuation gaps
+      require additional research.
+    </p>
+    <button type="button" disabled={busy} onClick={investigate}
+      className="mt-4 rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      {busy?"Reviewing SEC financial facts...":"Probe 3 missed candidates (SEC only)"}
+    </button>
+    {response?.error&&<p role="alert" className="mt-3 text-sm text-amber-800">{response.error}</p>}
+    {response?.candidates&&<div className="mt-4 space-y-3">
+      <p className="text-xs text-slate-600">SEC research as of {response.asOf}. Zero paid data calls.
+        Results are temporary and do not alter the completed comparison.</p>
+      {response.candidates.map(candidate=><div key={candidate.symbol}
+        className="rounded-lg border border-slate-200 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong>{candidate.symbol}</strong>
+          <span className="text-xs font-medium text-slate-700">{candidate.result.replaceAll("_"," ")}</span>
+        </div>
+        {candidate.sourceUrl&&<a className="mt-1 inline-block text-xs text-cyan-800 underline"
+          href={candidate.sourceUrl} target="_blank" rel="noopener noreferrer">Source: SEC Company Facts</a>}
+        {candidate.report?.signals.map((signal,i)=><p key={i} className="mt-2 text-sm text-slate-700">
+          <span className="font-semibold">{signal.path.replaceAll("_"," ")}:</span> {signal.observation}
+          <span className="text-xs text-slate-500"> ({signal.periodEnd})</span>
+        </p>)}
+        {candidate.result==="NO_MECHANICAL_SIGNAL"&&<p className="mt-2 text-sm text-slate-600">
+          No signal under the specified historical annual tests. Other thesis paths remain open.</p>}
+        {!!candidate.gaps?.length&&<p className="mt-2 text-xs text-amber-800">
+          Evidence gaps: {candidate.gaps.join(", ")}</p>}
+        {!!candidate.report?.missing.length&&<p className="mt-2 text-xs text-slate-600">
+          Missing financial context: {candidate.report.missing.join(", ")}</p>}
+        {!!candidate.economicsMissing?.length&&<p className="mt-2 text-xs text-slate-600">
+          Still needed before an investment decision: dated price/value, counter-evidence and downside scenarios.</p>}
+      </div>)}
+      <p className="text-xs text-slate-600">{response.notice}</p>
+    </div>}
+  </section>;
+}
