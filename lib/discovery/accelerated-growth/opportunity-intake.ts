@@ -89,7 +89,7 @@ export function inspectAgOpportunityIntake(
         keys.has(h.symbol + "|" + h.path) || !Array.isArray(h.evidence) ||
         h.evidence.length > 25) throw Error("AG_OPPORTUNITY_INVALID_HYPOTHESIS");
     keys.add(h.symbol + "|" + h.path);
-    coverageByPath[h.path]++;
+    coverageByPath[h.path as OpportunityPath]++;
 
     const missing: string[] = [];
     if (!meaningful(h.thesis)) missing.push("THESIS");
