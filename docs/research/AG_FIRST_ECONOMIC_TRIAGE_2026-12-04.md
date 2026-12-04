@@ -22,6 +22,30 @@ These are **levered CFO-less-capex proxies** measured over distinct reporting pe
 - **Calculated TTM:** CFO = **$7.576345B**; capex/intangibles = **$1.038981B**; CFO-less-capex = **$6.537364B**. Using dated shares and closing price, **~40.3x** trailing levered free cash flow, or **~2.48%** historical cash-flow yield. **No assertion of fair value** follows: the business may earn materially more or less, and debt/cash, tax, normal capex, cyclicality and prospective dilution require scenario analysis.
 - **Next real investment decision test:** Identify reasonable sustainable FCF and debt-adjusted equity value in adverse/base/favorable **3-year** cases, keeping share-count and balance-sheet assumptions explicit. Test whether the returns at $210.94 would compensate for a semiconductor-equipment downturn, geopolitics, and customer spending concentration. A high quantitative score alone cannot answer this.
 
+## LRCX: the investment hurdle implicit in today's price (December 3 close)
+
+The purpose of this **inverse valuation** is to answer *what must happen*, not to invent a fair value or demand a BUY. This uses equity value divided by **levered** CFO less capex/intangibles, rather than confusing levered FCF with the separate enterprise-value/**unlevered**-FCF scenario kernel. Share count, cash flow and price are from the dated sources above; the multiples below are **hypothetical exit assumptions**, not verified industry fair-value multiples.
+
+**Inputs:** $210.94 closing price (Dec 3, 2026), 1,249.145M shares outstanding (Sep 27, 2026, not contemporaneous with quote), $263.495B *diagnostic* market capitalization, trailing CFO less capex/intangibles of $6.537364B. Trailing equity-price/FCF proxy is ~40.3×. The model holds share count constant, assumes no dividend or distributions and does **not** forecast future financing, buybacks, M&A, taxes or future cash balances.
+
+**Required annual levered FCF at the end of three years, in billions of USD**, to achieve an indicated **price-only** annualized shareholder return, at a stated hypothetical terminal P/FCF multiple:
+
+| 3-year annualized price return | Exit at 20× FCF | 25× FCF | 30× FCF | 35× FCF | 40× FCF |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **0%** | $13.17B | $10.54B | $8.78B | $7.53B | $6.59B |
+| **10%** | $17.54B | **$14.03B** | $11.69B | $10.02B | $8.77B |
+| **15%** | $20.04B | $16.03B | $13.36B | $11.45B | $10.02B |
+
+Formula, with no distributions and constant share count: `Required terminal annual levered FCF = ($210.94 × 1,249,145,000 × (1 + desired annualized price return)^3) / terminal equity P/FCF multiple`.
+
+At a hypothetical **25×** terminal price/FCF, a **10%** annualized price return implies **~$14.03B** of annual cash flow in year three, **2.15×** the trailing $6.537B, or **~29% compound annual growth** in this cash-flow measure. Even maintaining the same stock price at 25× requires $10.54B in cash generation, **1.61×** trailing levels. These are requirements *conditional on the multiples*, not predicted outcomes.
+
+**Balance-sheet cross-check:** The Sept 27, 2026 SEC 10-Q reports $7.437384B cash and cash equivalents; $3.731958B long-term debt and finance lease obligations; $0.003486B current portion. Naïve reported net cash is **$3.701940B**, before restrictions, working-capital needs, other investments or contingent claims. These amounts are dated **September 27**, not forecast terminal cash and debt. [SEC September 2026 10-Q](https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/lrcx-20260927.htm).
+
+**Research decision:** No supported fair-value estimate or BUY/WATCH/REJECT is claimed. We should test whether $14B terminal annual cash flow is plausible under independently sourced revenues, wafer-fab-equipment market growth, cash-conversion rates, cyclicality, capex and share-count scenarios. If plausible only with unrealistic top-of-cycle assumptions, the current $210.94 could offer poor compensated upside despite excellent quantitative fundamentals. If conservative cash-flow scenarios support it, the opportunity could warrant full Deep Research.
+
+**Explicit caveat:** P/FCF sensitivity is a simpler economic hurdle than the existing `ag-economics-kernel-v1` unlevered-FCF enterprise-value scenario model. Do not feed this historical **levered** proxy into the **unlevered** kernel as if the units and debt treatment were interchangeable.
+
 ## FTK: strong reported growth, unproven cash conversion
 
 - Q3 2026 revenue **$114.4M**, approximately **104%** year-over-year growth; adjusted EBITDA reported **$19.523M**. The company also describes expansion of Data Analytics. [Flotek Q3 results filed with SEC](https://www.sec.gov/Archives/edgar/data/928054/000092805426000099/ex991-q32026.htm).
