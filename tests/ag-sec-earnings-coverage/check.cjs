@@ -32,3 +32,6 @@ assert.match(route,/executionEnabled:false/);
 const ui=fs.readFileSync("components/ag-sec-shadow-probe.tsx","utf8");
 assert.match(ui,/Newer earnings filing coverage:/);
 console.log("AG SEC 8-K earnings index coverage and no-trade regression passed.");
+
+// Headline extraction is claim-only and cannot alter investment selection.
+require("../ag-sec-8k-headline-evidence/check.cjs");
