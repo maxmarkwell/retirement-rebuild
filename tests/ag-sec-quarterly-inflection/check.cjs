@@ -53,3 +53,6 @@ assert.doesNotMatch(route,/FMP_API_KEY|openai|executeTransactions/);
 const ui=fs.readFileSync("components/ag-sec-shadow-probe.tsx","utf8");
 assert.match(ui,/Latest matched original 10-Q comparison/);
 console.log("AG SEC quarterly same-fiscal-quarter evidence and no-trade regression passed.");
+
+// Exercise newer earnings-release coverage in the existing AG CI test job.
+require("../ag-sec-earnings-coverage/check.cjs");

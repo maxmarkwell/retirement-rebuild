@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {inspectSecAnnualShadow} from "@/lib/discovery/accelerated-growth/sec-shadow-probe";
 import {inspectSecQuarterlyInflection} from "@/lib/discovery/accelerated-growth/sec-quarterly-inflection";
+import {inspectSecEarningsCoverage} from "@/lib/discovery/accelerated-growth/sec-earnings-coverage";
 
 export const dynamic="force-dynamic";
 export const maxDuration=90;
@@ -65,7 +66,7 @@ export async function POST(request:NextRequest){
   catch{return error("SEC_ISSUER_MAP_UNAVAILABLE",503);}
   const tickers=Object.values(mapping).filter(object);
   const results=[];
-  // 3 companyfacts lookups, sequential to honor SEC fair-access guidance.
+  // Three companyfacts and up to three submissions-index lookups, sequential for SEC fair access.
   for(const candidate of candidates) {
     const matches=tickers.filter(x=>x.ticker===candidate.symbol&&
       Number.isInteger(x.cik_str)&&Number(x.cik_str)>0);
@@ -80,19 +81,30 @@ export async function POST(request:NextRequest){
       const facts=await secGet(url,agent);
       const annual=inspectSecAnnualShadow(candidate.symbol,cik,asOf,facts);
       const quarterly=inspectSecQuarterlyInflection(candidate.symbol,cik,asOf,facts);
-      results.push({...annual,quarterly});
+      let earningsCoverage;
+      try{
+        const submissions=await secGet(
+          "https://data.sec.gov/submissions/CIK"+String(cik).padStart(10,"0")+".json",agent);
+        earningsCoverage=inspectSecEarningsCoverage(cik,asOf,
+          quarterly.periods?.latest.filed??null,submissions);
+      }catch{
+        earningsCoverage={status:"EVIDENCE_GAP" as const,
+          latestMatched10QFiled:quarterly.periods?.latest.filed??null,filings:[],
+          caveat:"SEC submissions index unavailable; newer 8-K earnings coverage cannot be assessed."};
+      }
+      results.push({...annual,quarterly,earningsCoverage});
     }catch{
       results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
         gaps:["SEC_SOURCE_OR_ANNUAL_VALIDATION_FAILED"],report:null});
     }
   }
   return NextResponse.json({
-    version:"ag-sec-shadow-probe-v2-quarterly",runId:run.id,asOf,
+    version:"ag-sec-shadow-probe-v3-8k-coverage",runId:run.id,asOf,
     sourceCohort:"shadow",candidateSelection:"TOP_3_SHADOW_REVIEW_QUANT_SCORES",
     selectionPurpose:"FIXED_COMPARATIVE_RESEARCH_SAMPLE_NOT_ECONOMIC_RANKING",
-    candidates:results,secRequestsMax:4,paidVendorRequests:0,
+    candidates:results,secRequestsMax:7,paidVendorRequests:0,
     durableCheckpointWritten:false,committeeDecisionsIssued:0,
     transactionsWritten:false,executionEnabled:false,
-    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
+    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Newer SEC 8-K Item 2.02 filings are flagged for research, not mechanically scored. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
   },{headers});
 }
