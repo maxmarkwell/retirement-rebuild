@@ -13,6 +13,12 @@ type Finding = {
     missing:string[];
   }|null;
   economicsMissing?:string[];
+  earningsCoverage?:{
+    status:"NEWER_EARNINGS_8K_FOUND"|"NO_NEWER_EARNINGS_8K_IN_RECENT_INDEX"|"EVIDENCE_GAP";
+    latestMatched10QFiled:string|null;
+    filings:Array<{filed:string;accession:string;sourceUrl:string;items:string}>;
+    caveat:string;
+  };
   quarterly?:{
     status:"SIGNALS_PRESENT"|"NO_MECHANICAL_SIGNAL"|"EVIDENCE_GAP";
     revenueGrowthPct:number|null; operatingIncomeGrowthPct:number|null;
@@ -50,8 +56,8 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
     <p className="mt-2 text-sm text-slate-600">
       Investigate three previously overlooked independent-shadow REVIEW candidates
       using original annual SEC 10-K financial facts. This manually initiated
-      probe makes at most four free SEC requests and no paid FMP or AI calls.
-      It compares original 10-K annual facts with matched original 10-Q quarterly data. Newly furnished 8-K earnings releases may contain more recent financial results and are not covered. This is not a BUY
+      probe makes at most seven free SEC requests and no paid FMP or AI calls.
+      It compares original 10-K annual facts with matched original 10-Q quarterly data. Newer 8-K Item 2.02 earnings filings are flagged separately, without extracting or scoring their figures. This is not a BUY
       recommendation. Emerging opportunities, catalysts, and valuation gaps
       require additional research.
     </p>
@@ -71,6 +77,14 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
         </div>
         {candidate.sourceUrl&&<a className="mt-1 inline-block text-xs text-cyan-800 underline"
           href={candidate.sourceUrl} target="_blank" rel="noopener noreferrer">Source: SEC Company Facts</a>}
+        {candidate.earningsCoverage && <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <p className="text-sm font-semibold">Newer earnings filing coverage: {candidate.earningsCoverage.status.replaceAll("_"," ")}</p>
+          {candidate.earningsCoverage.filings.map(filing=><p key={filing.accession} className="mt-1 text-sm">
+            <a className="text-cyan-800 underline" href={filing.sourceUrl} target="_blank" rel="noopener noreferrer">
+              SEC 8-K Item 2.02 filed {filing.filed}</a>
+          </p>)}
+          <p className="mt-1 text-xs text-slate-600">{candidate.earningsCoverage.caveat}</p>
+        </div>}
         {candidate.quarterly && <div className="mt-3 rounded-md bg-slate-50 p-3">
           <p className="text-sm font-semibold">Latest matched original 10-Q comparison: {candidate.quarterly.status.replaceAll("_"," ")}</p>
           {candidate.quarterly.periods && <p className="text-xs text-slate-500">Comparable quarter ends: {candidate.quarterly.periods.prior.end} and {candidate.quarterly.periods.latest.end}</p>}
