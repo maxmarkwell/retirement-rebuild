@@ -7,9 +7,9 @@ const source = fs.readFileSync(path, "utf8");
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
 }).outputText;
-const exports = {};
-vm.runInNewContext(compiled, { exports });
-const { assessAgEquityCashHurdles } = exports;
+const moduleExports = {};
+vm.runInNewContext(compiled, { exports: moduleExports });
+const { assessAgEquityCashHurdles } = moduleExports;
 function build(symbol, marketCapUsd, latestAnnualReportedFreeCashFlowUsd, fiscalYear = "2026") {
   return assessAgEquityCashHurdles({
     symbol, marketCapUsd, latestAnnualReportedFreeCashFlowUsd, fiscalYear
