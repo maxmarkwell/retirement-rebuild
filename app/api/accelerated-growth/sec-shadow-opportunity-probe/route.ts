@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {inspectSecAnnualShadow} from "@/lib/discovery/accelerated-growth/sec-shadow-probe";
+import {inspectSecQuarterlyInflection} from "@/lib/discovery/accelerated-growth/sec-quarterly-inflection";
 
 export const dynamic="force-dynamic";
 export const maxDuration=90;
@@ -77,20 +78,21 @@ export async function POST(request:NextRequest){
       String(cik).padStart(10,"0")+".json";
     try{
       const facts=await secGet(url,agent);
-      const result=inspectSecAnnualShadow(candidate.symbol,cik,asOf,facts);
-      results.push(result);
+      const annual=inspectSecAnnualShadow(candidate.symbol,cik,asOf,facts);
+      const quarterly=inspectSecQuarterlyInflection(candidate.symbol,cik,asOf,facts);
+      results.push({...annual,quarterly});
     }catch{
       results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
         gaps:["SEC_SOURCE_OR_ANNUAL_VALIDATION_FAILED"],report:null});
     }
   }
   return NextResponse.json({
-    version:"ag-sec-shadow-probe-v1",runId:run.id,asOf,
+    version:"ag-sec-shadow-probe-v2-quarterly",runId:run.id,asOf,
     sourceCohort:"shadow",candidateSelection:"TOP_3_SHADOW_REVIEW_QUANT_SCORES",
     selectionPurpose:"FIXED_COMPARATIVE_RESEARCH_SAMPLE_NOT_ECONOMIC_RANKING",
     candidates:results,secRequestsMax:4,paidVendorRequests:0,
     durableCheckpointWritten:false,committeeDecisionsIssued:0,
     transactionsWritten:false,executionEnabled:false,
-    notice:"Annual SEC trends may suggest financial acceleration or turnaround. SEC facts do not independently establish emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
+    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
   },{headers});
 }
