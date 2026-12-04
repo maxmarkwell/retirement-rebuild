@@ -60,7 +60,7 @@ export async function evaluateAcceleratedGrowthCandidate(symbol: string) {
         ? fundamentals.marketCap : null,
       latestAnnualReportedFreeCashFlowUsd: fundamentals.freeCashFlow != null && Number.isFinite(fundamentals.freeCashFlow)
         ? fundamentals.freeCashFlow : null,
-      fiscalYear: fundamentals.fiscalYear != null && /^\\d{4}$/.test(fundamentals.fiscalYear)
+      fiscalYear: fundamentals.fiscalYear != null && /^[0-9]{4}$/.test(fundamentals.fiscalYear)
         ? fundamentals.fiscalYear : null,
     }),
     acceleration,
