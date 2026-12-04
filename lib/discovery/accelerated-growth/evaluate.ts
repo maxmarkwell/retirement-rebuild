@@ -2,6 +2,7 @@ import { getCompanyEarningsContext } from "../../company-data/earnings";
 import { getCompanyFundamentals } from "../../company-data/fmp";
 import { getAcceleratedGrowthFundamentals } from "./fundamentals";
 import { scoreAcceleratedGrowthCandidate } from "./scoring";
+import { assessAgEquityCashHurdles } from "./equity-cash-hurdle";
 import type { MarketCapBucket } from "./types";
 
 function marketCapBucket(marketCap: number | null): MarketCapBucket {
@@ -50,6 +51,18 @@ export async function evaluateAcceleratedGrowthCandidate(symbol: string) {
     marketCap: fundamentals.marketCap,
     marketCapBucket: marketCapBucket(fundamentals.marketCap),
     score,
+    // Additive research diagnostic: zero extra vendor requests and no rank/BUY effect.
+    economicCashHurdle: assessAgEquityCashHurdles({
+      symbol: normalizedSymbol,
+      // Do not let malformed optional vendor values turn a successfully
+      // evaluated candidate into a failed Discovery run.
+      marketCapUsd: fundamentals.marketCap != null && Number.isFinite(fundamentals.marketCap) && fundamentals.marketCap > 0
+        ? fundamentals.marketCap : null,
+      latestAnnualReportedFreeCashFlowUsd: fundamentals.freeCashFlow != null && Number.isFinite(fundamentals.freeCashFlow)
+        ? fundamentals.freeCashFlow : null,
+      fiscalYear: fundamentals.fiscalYear != null && /^[0-9]{4}$/.test(fundamentals.fiscalYear)
+        ? fundamentals.fiscalYear : null,
+    }),
     acceleration,
     earnings: {
       latestReported: earnings.latestReported,

@@ -17,3 +17,4 @@ jobs:
       - run: node tests/ag-deadline-guard/check.cjs
       - run: node tests/ag-committee-pilot/check.cjs
       - run: node tests/ag-independent-shadow/check.cjs
+      - run: node tests/ag-equity-cash-hurdle/check.cjs
