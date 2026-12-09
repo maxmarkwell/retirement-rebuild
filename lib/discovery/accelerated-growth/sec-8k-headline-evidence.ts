@@ -24,7 +24,7 @@ const rules:Array<[AgHeadlineMetric,RegExp]>=[
   ["revenue",/\brevenue\s+increases?\s+(\d{1,3}(?:\.\d+)?)%\s+to\s+(?:a\s+record\s+)?\$([\d,]+(?:\.\d+)?)\s+million\b/gi],
   ["gross_profit",/\bgross\s+profit\s+increases?\s+(\d{1,3}(?:\.\d+)?)%\s+to\s+(?:a\s+record\s+)?\$([\d,]+(?:\.\d+)?)\s+million\b/gi],
   ["operating_income",/\b(?:income\s+from\s+operations|operating\s+income)\s+increases?\s+(\d{1,3}(?:\.\d+)?)%\s+to\s+(?:a\s+record\s+)?\$([\d,]+(?:\.\d+)?)\s+million\b/gi],
-  ["adjusted_ebitda",/\badjusted\s+EBITDA\s+(?:also\s+)?increases?\s+(\d{1,3}(?:\.\d+)?)%\s+to\s+(?:a\s+record\s+)?\$([\d,]+(?:\.\d+)?)\s+million\b/gi],
+  ["adjusted_ebitda",/\badjusted\s+EBITDA(?:\s*[*†])?\s+(?:also\s+)?increases?\s+(\d{1,3}(?:\.\d+)?)%\s+to\s+(?:a\s+record\s+)?\$([\d,]+(?:\.\d+)?)\s+million\b/gi],
 ];
 export function extractAg8kHeadlines(input:{
   issuer:string;filed:string;periodEnd:string;sourceUrl:string;text:string;
