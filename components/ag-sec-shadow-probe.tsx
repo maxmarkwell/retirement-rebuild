@@ -13,6 +13,13 @@ type Finding = {
     missing:string[];
   }|null;
   economicsMissing?:string[];
+  earningsHeadlineGap?:string|null;
+  earningsHeadline?:{
+    status:"CLAIMS_EXTRACTED"|"EVIDENCE_GAP"|"CONFLICTING_CLAIMS";
+    filed:string;periodEnd:string;sourceUrl:string;
+    claims:Array<{metric:string;reportedGrowthPct:number;reportedValueUsdMillions:number;status:string}>;
+    gaps:string[];gaapReconciled:false;comparablePeriodValidated:false;
+  }|null;
   earningsCoverage?:{
     status:"NEWER_EARNINGS_8K_FOUND"|"NO_NEWER_EARNINGS_8K_IN_RECENT_INDEX"|"EVIDENCE_GAP";
     latestMatched10QFiled:string|null;
@@ -56,8 +63,8 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
     <p className="mt-2 text-sm text-slate-600">
       Investigate three previously overlooked independent-shadow REVIEW candidates
       using original annual SEC 10-K financial facts. This manually initiated
-      probe makes at most seven free SEC requests and no paid FMP or AI calls.
-      It compares original 10-K annual facts with matched original 10-Q quarterly data. Newer 8-K Item 2.02 earnings filings are flagged separately, without extracting or scoring their figures. This is not a BUY
+      probe makes at most thirteen free SEC requests and no paid FMP or AI calls.
+      It compares original 10-K annual facts with matched original 10-Q quarterly data. Newer 8-K Item 2.02 exhibits may be inspected for issuer-claimed headlines, without scoring their figures. This is not a BUY
       recommendation. Emerging opportunities, catalysts, and valuation gaps
       require additional research.
     </p>
@@ -85,6 +92,21 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
           </p>)}
           <p className="mt-1 text-xs text-slate-600">{candidate.earningsCoverage.caveat}</p>
         </div>}
+        {candidate.earningsHeadline && <div className="mt-3 rounded-md border border-slate-200 p-3">
+          <p className="text-sm font-semibold">Unreconciled 8-K exhibit claims: {candidate.earningsHeadline.status.replaceAll("_"," ")}</p>
+          <p className="text-xs text-slate-500">Quarter ended {candidate.earningsHeadline.periodEnd}; filed {candidate.earningsHeadline.filed}</p>
+          <a href={candidate.earningsHeadline.sourceUrl} target="_blank" rel="noopener noreferrer"
+            className="text-xs text-cyan-800 underline">SEC earnings exhibit (original source)</a>
+          {candidate.earningsHeadline.claims.map(claim=><p key={claim.metric} className="mt-1 text-sm">
+            {claim.metric.replaceAll("_"," ")}: issuer reports +{claim.reportedGrowthPct}% to ${claim.reportedValueUsdMillions}M
+          </p>)}
+          <p className="mt-2 text-xs text-amber-800">Issuer claims only: prior-year comparability, GAAP reconciliation,
+            cash conversion and valuation remain unverified. No investment recommendation.</p>
+          {!!candidate.earningsHeadline.gaps.length && <p className="text-xs text-amber-800">
+            Missing/ambiguous: {candidate.earningsHeadline.gaps.join(", ")}</p>}
+        </div>}
+        {candidate.earningsHeadlineGap && <p className="mt-2 text-xs text-amber-800">
+          8-K exhibit evidence gap: {candidate.earningsHeadlineGap}</p>}
         {candidate.quarterly && <div className="mt-3 rounded-md bg-slate-50 p-3">
           <p className="text-sm font-semibold">Latest matched original 10-Q comparison: {candidate.quarterly.status.replaceAll("_"," ")}</p>
           {candidate.quarterly.periods && <p className="text-xs text-slate-500">Comparable quarter ends: {candidate.quarterly.periods.prior.end} and {candidate.quarterly.periods.latest.end}</p>}
