@@ -3,6 +3,8 @@ import {createClient} from "@/lib/supabase/server";
 import {inspectSecAnnualShadow} from "@/lib/discovery/accelerated-growth/sec-shadow-probe";
 import {inspectSecQuarterlyInflection} from "@/lib/discovery/accelerated-growth/sec-quarterly-inflection";
 import {inspectSecEarningsCoverage} from "@/lib/discovery/accelerated-growth/sec-earnings-coverage";
+import {secFilingIndexUrl,selectSecEarningsExhibit,normalizeSecEarningsHtml,findSecReportedQuarterEnd} from "@/lib/discovery/accelerated-growth/sec-8k-exhibit-bridge";
+import {extractAg8kHeadlines} from "@/lib/discovery/accelerated-growth/sec-8k-headline-evidence";
 
 export const dynamic="force-dynamic";
 export const maxDuration=90;
@@ -22,6 +24,39 @@ async function secGet(url:string,agent:string) {
   const data:unknown=await response.json();
   if(!object(data))throw Error("SEC_INVALID_JSON");
   return data;
+}
+
+async function secGetHtml(url:string,agent:string,limit:number){
+  // URL is constructed exclusively by the filing-index helper or a strictly
+  // selected EX-99.1 basename. Never accept client or filing-controlled hosts.
+  const parsed=new URL(url);
+  if(parsed.protocol!=="https:"||parsed.hostname!=="www.sec.gov"||
+    !/^\/Archives\/edgar\/data\/\d+\/\d+\/[a-zA-Z0-9_.-]+$/.test(parsed.pathname)||
+    parsed.search||parsed.hash)throw Error("SEC_EXHIBIT_URL_INVALID");
+  const response=await fetch(url,{
+    headers:{"User-Agent":agent,Accept:"text/html"},
+    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000),
+  });
+  if(!response.ok)throw Error("SEC_EXHIBIT_HTTP_"+response.status);
+  if(!/text\/html|text\/plain/i.test(response.headers.get("content-type")??""))
+    throw Error("SEC_EXHIBIT_MEDIA_TYPE");
+  const length=Number(response.headers.get("content-length"));
+  if(Number.isFinite(length)&&length>limit)throw Error("SEC_EXHIBIT_TOO_LARGE");
+  if(!response.body)throw Error("SEC_EXHIBIT_EMPTY");
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let count=0,output="";
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      count+=value.byteLength;
+      if(count>limit)throw Error("SEC_EXHIBIT_TOO_LARGE");
+      output+=decoder.decode(value,{stream:true});
+    }
+    output+=decoder.decode();
+  }finally{await reader.cancel().catch(()=>{});}
+  return output;
 }
 
 /**
@@ -92,19 +127,40 @@ export async function POST(request:NextRequest){
           latestMatched10QFiled:quarterly.periods?.latest.filed??null,filings:[],
           caveat:"SEC submissions index unavailable; newer 8-K earnings coverage cannot be assessed."};
       }
-      results.push({...annual,quarterly,earningsCoverage});
+      let earningsHeadline:null|ReturnType<typeof extractAg8kHeadlines>=null;
+      let earningsHeadlineGap:string|null=null;
+      const newest=earningsCoverage.filings[0];
+      if(newest){
+        try{
+          const accession=newest.accession;
+          const index=await secGetHtml(secFilingIndexUrl(cik,accession),agent,1_000_000);
+          const exhibit=selectSecEarningsExhibit(cik,accession,index);
+          if(!exhibit)throw Error("EX_99_1_UNIQUE_NOT_FOUND");
+          const exhibitHtml=await secGetHtml(exhibit.sourceUrl,agent,1_200_000);
+          const plainText=normalizeSecEarningsHtml(exhibitHtml);
+          const periodEnd=findSecReportedQuarterEnd(plainText,newest.filed);
+          if(!periodEnd)throw Error("EXPLICIT_QUARTER_END_UNAVAILABLE");
+          earningsHeadline=extractAg8kHeadlines({issuer:candidate.symbol,
+            filed:newest.filed,periodEnd,sourceUrl:exhibit.sourceUrl,text:plainText});
+        }catch{
+          // A failed exhibit lookup never invents a metric or erases a
+          // valid original-filing 10-Q/10-K observation.
+          earningsHeadlineGap="EXHIBIT_NOT_SAFELY_VERIFIABLE";
+        }
+      }
+      results.push({...annual,quarterly,earningsCoverage,earningsHeadline,earningsHeadlineGap});
     }catch{
       results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
         gaps:["SEC_SOURCE_OR_ANNUAL_VALIDATION_FAILED"],report:null});
     }
   }
   return NextResponse.json({
-    version:"ag-sec-shadow-probe-v3-8k-coverage",runId:run.id,asOf,
+    version:"ag-sec-shadow-probe-v4-8k-exhibit-claims",runId:run.id,asOf,
     sourceCohort:"shadow",candidateSelection:"TOP_3_SHADOW_REVIEW_QUANT_SCORES",
     selectionPurpose:"FIXED_COMPARATIVE_RESEARCH_SAMPLE_NOT_ECONOMIC_RANKING",
-    candidates:results,secRequestsMax:7,paidVendorRequests:0,
+    candidates:results,secRequestsMax:13,paidVendorRequests:0,
     durableCheckpointWritten:false,committeeDecisionsIssued:0,
     transactionsWritten:false,executionEnabled:false,
-    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Newer SEC 8-K Item 2.02 filings are flagged for research, not mechanically scored. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
+    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Newer SEC 8-K Item 2.02 exhibits may yield issuer-claimed headlines, shown as unreconciled research evidence, never mechanically scored. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
   },{headers});
 }
