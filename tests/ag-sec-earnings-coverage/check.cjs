@@ -38,3 +38,6 @@ require("../ag-sec-8k-headline-evidence/check.cjs");
 
 // Verify guarded SEC EX-99.1 resolution alongside headline evidence coverage.
 require("../ag-sec-8k-exhibit-bridge/check.cjs");
+
+// SEC 8-K issuer claims versus original prior-year 10-Q comparison.
+require("../ag-sec-8k-prior-quarter-review/check.cjs");
