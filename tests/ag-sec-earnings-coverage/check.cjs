@@ -25,7 +25,7 @@ const malformed=structuredClone(fixture);delete malformed.filings.recent.items;
 assert.equal(inspect(1005731,"2026-12-04",null,malformed).status,"EVIDENCE_GAP");
 const route=fs.readFileSync("app/api/accelerated-growth/sec-shadow-opportunity-probe/route.ts","utf8");
 assert.match(route,/inspectSecEarningsCoverage\(cik,asOf,/);
-assert.match(route,/secRequestsMax:7/);
+assert.match(route,/secRequestsMax:13/);
 assert.match(route,/paidVendorRequests:0/);
 assert.match(route,/transactionsWritten:false/);
 assert.match(route,/executionEnabled:false/);
@@ -35,3 +35,6 @@ console.log("AG SEC 8-K earnings index coverage and no-trade regression passed."
 
 // Headline extraction is claim-only and cannot alter investment selection.
 require("../ag-sec-8k-headline-evidence/check.cjs");
+
+// Verify guarded SEC EX-99.1 resolution alongside headline evidence coverage.
+require("../ag-sec-8k-exhibit-bridge/check.cjs");
