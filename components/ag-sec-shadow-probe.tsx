@@ -13,6 +13,15 @@ type Finding = {
     missing:string[];
   }|null;
   economicsMissing?:string[];
+  priorQuarterReview?:{
+    status:"COMPARISON_AVAILABLE"|"EVIDENCE_GAP"|"INCONSISTENCY_FOUND";
+    checks:Array<{
+      metric:string;status:string;reportedGrowthPct:number;
+      priorUsdMillions:number|null;impliedGrowthPct:number|null;
+      priorEnd:string|null;priorFiled:string|null;priorAccession:string|null;reason:string;
+    }>;
+    currentYearGaapVerified:false;cashConversionVerified:false;
+  }|null;
   earningsHeadlineGap?:string|null;
   earningsHeadline?:{
     status:"CLAIMS_EXTRACTED"|"EVIDENCE_GAP"|"CONFLICTING_CLAIMS";
@@ -104,6 +113,18 @@ export default function AgSecShadowProbe({runId}:{runId:string}) {
             cash conversion and valuation remain unverified. No investment recommendation.</p>
           {!!candidate.earningsHeadline.gaps.length && <p className="text-xs text-amber-800">
             Missing/ambiguous: {candidate.earningsHeadline.gaps.join(", ")}</p>}
+        </div>}
+        {candidate.priorQuarterReview && <div className="mt-3 rounded-md border border-slate-200 p-3">
+          <p className="text-sm font-semibold">Original prior-year 10-Q comparison: {candidate.priorQuarterReview.status.replaceAll("_"," ")}</p>
+          {candidate.priorQuarterReview.checks.map(check=><p key={check.metric} className="mt-1 text-xs">
+            {check.metric.replaceAll("_"," ")}: {check.status.replaceAll("_"," ")}
+            {check.impliedGrowthPct!==null && <>; implied growth using original prior-year 10-Q: {check.impliedGrowthPct.toFixed(1)}%
+              (reported: {check.reportedGrowthPct}%; prior quarter {check.priorEnd}, filed {check.priorFiled})</>}
+            {check.impliedGrowthPct===null && <>; {check.reason.replaceAll("_"," ")}</>}
+          </p>)}
+          <p className="mt-2 text-xs text-amber-800">
+            Comparison is a rounding-level cross-check only. Current 8-K values are issuer claims,
+            not independently verified GAAP facts. No cash-flow or valuation conclusion.</p>
         </div>}
         {candidate.earningsHeadlineGap && <p className="mt-2 text-xs text-amber-800">
           8-K exhibit evidence gap: {candidate.earningsHeadlineGap}</p>}
