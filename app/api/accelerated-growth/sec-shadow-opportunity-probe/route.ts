@@ -5,6 +5,7 @@ import {inspectSecQuarterlyInflection} from "@/lib/discovery/accelerated-growth/
 import {inspectSecEarningsCoverage} from "@/lib/discovery/accelerated-growth/sec-earnings-coverage";
 import {secFilingIndexUrl,selectSecEarningsExhibit,normalizeSecEarningsHtml,findSecReportedQuarterEnd} from "@/lib/discovery/accelerated-growth/sec-8k-exhibit-bridge";
 import {extractAg8kHeadlines} from "@/lib/discovery/accelerated-growth/sec-8k-headline-evidence";
+import {review8kAgainstPrior10q} from "@/lib/discovery/accelerated-growth/sec-8k-prior-quarter-review";
 
 export const dynamic="force-dynamic";
 export const maxDuration=90;
@@ -148,19 +149,22 @@ export async function POST(request:NextRequest){
           earningsHeadlineGap="EXHIBIT_NOT_SAFELY_VERIFIABLE";
         }
       }
-      results.push({...annual,quarterly,earningsCoverage,earningsHeadline,earningsHeadlineGap});
+      const priorQuarterReview=earningsHeadline?.status==="CLAIMS_EXTRACTED"
+        ?review8kAgainstPrior10q(earningsHeadline,asOf,cik,facts):null;
+      results.push({...annual,quarterly,earningsCoverage,earningsHeadline,
+        earningsHeadlineGap,priorQuarterReview});
     }catch{
       results.push({symbol:candidate.symbol,result:"EVIDENCE_GAP",
         gaps:["SEC_SOURCE_OR_ANNUAL_VALIDATION_FAILED"],report:null});
     }
   }
   return NextResponse.json({
-    version:"ag-sec-shadow-probe-v4-8k-exhibit-claims",runId:run.id,asOf,
+    version:"ag-sec-shadow-probe-v5-prior-quarter-compare",runId:run.id,asOf,
     sourceCohort:"shadow",candidateSelection:"TOP_3_SHADOW_REVIEW_QUANT_SCORES",
     selectionPurpose:"FIXED_COMPARATIVE_RESEARCH_SAMPLE_NOT_ECONOMIC_RANKING",
     candidates:results,secRequestsMax:13,paidVendorRequests:0,
     durableCheckpointWritten:false,committeeDecisionsIssued:0,
     transactionsWritten:false,executionEnabled:false,
-    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Newer SEC 8-K Item 2.02 exhibits may yield issuer-claimed headlines, shown as unreconciled research evidence, never mechanically scored. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
+    notice:"Original 10-K annual and 10-Q same-quarter SEC trends identify financial research hypotheses. Newer SEC 8-K Item 2.02 exhibits may yield issuer-claimed headlines and prior-year original 10-Q cross-checks. Agreement with prior filings does not verify the current 8-K numerator, cash conversion, or fair value; neither claims nor checks affect selection. Quarterly CFO is intentionally not extrapolated from YTD cash flow. Neither signal establishes emerging catalysts, investment value, downside or a BUY. This is not broad market discovery.",
   },{headers});
 }
