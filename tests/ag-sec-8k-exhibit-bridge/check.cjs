@@ -13,7 +13,20 @@ const index="<html><table>"+
 const item=e.selectSecEarningsExhibit(cik,accn,index);
 assert.equal(item.filename,"ex_998326.htm");
 assert.equal(item.sourceUrl,"https://www.sec.gov/Archives/edgar/data/1005731/000143774926038838/ex_998326.htm");
-assert.ok(e.secFilingIndexUrl(cik,accn).endsWith("/0001437749-26-038838-index.html"));
+assert.ok(e.secFilingIndexUrl(cik,accn).endsWith("/0001437749-26-038838-index.htm"));
+// Real EDGAR example: IDT 8-K of Dec 3, 2026 has a -index.htm URL,
+// and its EX-99.1 document is ex_998326.htm.
+assert.equal(e.secFilingIndexUrl(cik,accn),
+ "https://www.sec.gov/Archives/edgar/data/1005731/000143774926038838/0001437749-26-038838-index.htm");
+const absoluteIndex=index.replace('href="ex_998326.htm"',
+ 'href="/Archives/edgar/data/1005731/000143774926038838/ex_998326.htm"');
+assert.equal(e.selectSecEarningsExhibit(cik,accn,absoluteIndex).filename,"ex_998326.htm");
+const foreignIndex=index.replace('href="ex_998326.htm"',
+ 'href="/Archives/edgar/data/1005731/000143774926038839/ex_998326.htm"');
+assert.equal(e.selectSecEarningsExhibit(cik,accn,foreignIndex),null);
+const hostileIndex=index.replace('href="ex_998326.htm"',
+ 'href="https://attacker.example/ex_998326.htm"');
+assert.equal(e.selectSecEarningsExhibit(cik,accn,hostileIndex),null);
 assert.equal(e.selectSecEarningsExhibit(cik,accn,index.replace("EX-99.1","EX-99.2")),null);
 assert.equal(e.selectSecEarningsExhibit(cik,accn,index.replace('ex_998326.htm','https://attacker.example/evil.htm')),null);
 assert.equal(e.selectSecEarningsExhibit(cik,accn,index.replace("</table>",'<tr><td><a href="other.htm">other</a></td><td>EX-99.1</td></tr></table>')),null);
