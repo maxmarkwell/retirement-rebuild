@@ -28,7 +28,7 @@ export function selectSecEarningsExhibit(cik:number,accn:string,indexHtml:string
       const hrefValue=href[1];
       // EDGAR document tables may emit bare filenames or accession-local
       // /Archives/ URLs. No cross-accession, remote, or parent paths.
-      const expectedPath=new URL(filingBase).pathname;
+      const expectedPath=filingBase.replace("https://www.sec.gov","");
       const filename=hrefValue.startsWith(expectedPath)
         ?hrefValue.slice(expectedPath.length):hrefValue;
       if(file(filename))names.push(filename);
