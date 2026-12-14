@@ -10,11 +10,12 @@ const file=(value:string)=>/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,179}\.html?$/i.test(val
 export function secFilingIndexUrl(cik:number,accn:string):string{
   if(!Number.isInteger(cik)||cik<=0||!accession(accn))throw Error("SEC_FILING_ID_INVALID");
   return "https://www.sec.gov/Archives/edgar/data/"+cik+"/"+
-    accn.replaceAll("-","")+"/"+accn+"-index.html";
+    accn.replaceAll("-","")+"/"+accn+"-index.htm";
 }
 export function selectSecEarningsExhibit(cik:number,accn:string,indexHtml:string):
   {sourceUrl:string;filename:string}|null{
   const indexUrl=secFilingIndexUrl(cik,accn);
+  const filingBase=indexUrl.slice(0,indexUrl.lastIndexOf("/")+1);
   if(typeof indexHtml!=="string"||indexHtml.length>1_000_000)throw Error("SEC_INDEX_INVALID");
   const rows=[...indexHtml.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
   const names:string[]=[];
@@ -24,14 +25,19 @@ export function selectSecEarningsExhibit(cik:number,accn:string,indexHtml:string
     if(!cells.some(cell=>/^EX-99\.1$/i.test(cell)))continue;
     const hrefs=[...row[1].matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)];
     for(const href of hrefs){
-      const name=href[1];
-      if(file(name))names.push(name);
+      const hrefValue=href[1];
+      // EDGAR document tables may emit bare filenames or accession-local
+      // /Archives/ URLs. No cross-accession, remote, or parent paths.
+      const expectedPath=filingBase.replace("https://www.sec.gov","");
+      const filename=hrefValue.startsWith(expectedPath)
+        ?hrefValue.slice(expectedPath.length):hrefValue;
+      if(file(filename))names.push(filename);
     }
   }
   const distinct=[...new Set(names)];
   if(distinct.length!==1)return null;
   const filename=distinct[0];
-  return {sourceUrl:indexUrl.replace(accn+"-index.html",filename),filename};
+  return {sourceUrl:filingBase+filename,filename};
 }
 function unescapeCommon(value:string){
   return value.replace(/&(nbsp|amp|lt|gt|quot|apos|#39|#34|#x27|#x22);/gi,(_,code:string)=>{
