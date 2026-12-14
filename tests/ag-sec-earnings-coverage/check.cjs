@@ -41,3 +41,6 @@ require("../ag-sec-8k-exhibit-bridge/check.cjs");
 
 // SEC 8-K issuer claims versus original prior-year 10-Q comparison.
 require("../ag-sec-8k-prior-quarter-review/check.cjs");
+
+// Controlled point-in-time fixture replay using published IDT earnings exhibit values.
+require("../ag-sec-idt-historical-replay/check.cjs");
