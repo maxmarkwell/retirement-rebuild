@@ -63,6 +63,18 @@ export async function GET(request: NextRequest) {
         snapshotVersion: valuation.version,
         quoteTimestamp: valuation.reconciliation.quoteTimestamp,
         secShareStatus: valuation.secReconciliation.status,
+        enterpriseValueDiagnostic: {
+          vendorEnterpriseValueUsd: valuation.enterpriseValue,
+          reconstructedEnterpriseValueUsd: valuation.reconciliation.computedEnterpriseValue,
+          differencePct: valuation.reconciliation.enterpriseValueDifferencePct,
+          status: valuation.reconciliation.enterpriseValueStatus,
+          vendorMarketCapUsd: valuation.marketCap,
+          balanceSheetDebtUsd: valuation.reconciliation.balanceSheetDebt,
+          balanceSheetCashUsd: valuation.reconciliation.balanceSheetCash,
+          balanceSheetDate: valuation.reconciliation.balanceSheetDate,
+          quoteTimestamp: valuation.reconciliation.quoteTimestamp,
+          explanation: "Vendor EV may be calculated for a different effective date or include leases, minority interest and other adjustments absent from this simplified market-cap-plus-debt-minus-cash reconstruction. Mismatch is unresolved and is not a BUY or REJECT.",
+        },
         limitations: valuation.limitations,
         committeeDecisionsIssued: 0, persisted: false, executionEnabled: false,
       }, { status: 422, headers });
