@@ -47,6 +47,7 @@ export default function AgBuyDecisionTest(){
   const [discovery,setDiscovery]=useState<DiscoveryRun|null>(null);
   const [discoveryError,setDiscoveryError]=useState<string|null>(null);
   const [lastRequested,setLastRequested]=useState<string>("AMAT");
+  const [shadowRank,setShadowRank]=useState(1);
   useEffect(()=>{
     let active=true;
     fetch("/api/accelerated-growth/checkpointed-shadow",{cache:"no-store",credentials:"same-origin"})
@@ -72,7 +73,7 @@ export default function AgBuyDecisionTest(){
       // Calls the existing server-authenticated Committee pilot. No
       // browser supplied evidence, discretionary order or BUY size.
       const query=mode==="shadow"
-        ? "?run=1&symbol=AUTO&runId="+encodeURIComponent(discovery!.runId!)
+        ? "?run=1&symbol=AUTO&runId="+encodeURIComponent(discovery!.runId!)+"&rank="+shadowRank
         : "?run=1&symbol="+symbol;
       const response=await fetch("/api/accelerated-growth/committee-pilot"+query,
         {cache:"no-store",credentials:"same-origin"});
@@ -122,10 +123,18 @@ export default function AgBuyDecisionTest(){
           !discovery.comparisonComplete?
           "No completed 44-company comparison available. Complete Discovery checkpoints first.":
           eligibleShadow.length?
-          eligibleShadow.length+" independently sampled ADVANCE candidate(s); the first candidate is "+
-            eligibleShadow[0].symbol+".":"Completed shadow cohort has no quantitative ADVANCE candidate. No candidate will be forced through.")}
+          eligibleShadow.length+" independently sampled ADVANCE candidate(s); select a ranked candidate below.":"Completed shadow cohort has no quantitative ADVANCE candidate. No candidate will be forced through.")}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
+        {eligibleShadow.length>1&&<label className="flex items-center gap-2 text-sm">
+          Discovery rank
+          <select value={shadowRank} disabled={busy} onChange={event=>setShadowRank(Number(event.target.value))}
+            className="rounded border border-slate-300 bg-white px-2 py-2">
+            {eligibleShadow.slice(0,5).map((candidate,index)=><option key={candidate.symbol} value={index+1}>
+              #{index+1} {candidate.symbol} (quantitative score {candidate.score?.total.toFixed(1)})
+            </option>)}
+          </select>
+        </label>}
         <button type="button" disabled={busy||!discovery?.comparisonComplete||
           !eligibleShadow.length} onClick={()=>run("shadow")}
           className="rounded bg-cyan-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
