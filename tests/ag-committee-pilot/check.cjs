@@ -18,3 +18,6 @@ assert.match(code, /decisionStatus: "HYPOTHETICAL_RESEARCH_ONLY"/);
 assert.match(code, /portfolioEligible: false, executionEnabled: false, persisted: false/);
 assert.doesNotMatch(code, /\.insert\(|\.upsert\(|\.update\(|\.delete\(|executeAgPaperBuy|executeReal|placeOrder|sizeAgBuy|persistAg|saveDecision/);
 console.log("AG read-only Committee pilot static contract passed.");
+
+// Keep the user-triggered decision lab strictly hypothetical and read-only.
+require("../ag-buy-decision-test/check.cjs");
