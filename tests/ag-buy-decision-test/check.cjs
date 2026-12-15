@@ -35,4 +35,14 @@ assert.match(api,/ENTERPRISE_VALUE_UNVERIFIED_OR_MISMATCH/);
 assert.match(api,/snapshot\.reconciliation\.enterpriseValueStatus !== "MATCH"/);
 assert.doesNotMatch(api,/if\s*\(.*enterpriseValueStatus\s*===\s*"MISMATCH"\).*continue/);
 
+
+assert.match(api,/quantitativeDiagnostic:/);
+assert.match(api,/candidate\.acceleration\.dataQuality/);
+assert.match(api,/FEWER_THAN_8_INCOME_QUARTERS/);
+assert.match(api,/FEWER_THAN_4_YOY_REVENUE_GROWTH_POINTS/);
+assert.match(api,/LATEST_FOUR_QUARTERS_DATE_MATCHED_FCF_INCOMPLETE/);
+assert.match(api,/hasDateMatchedFcf:q\.freeCashFlowMargin!==null/);
+assert.match(screen,/Quantitative Discovery evidence check/);
+assert.match(screen,/latestFourQuarterFcf\.map/);
+assert.match(screen,/Missing checks/);
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
