@@ -5,6 +5,16 @@ type Verdict="BUY"|"WATCH"|"REJECT";
 type Outcome={
   symbol?:string;error?:string;blockers?:string[];researchGate?:string;
   quantitativeStatus?:string;quoteTimestamp?:string;limitations?:string[];
+  enterpriseValueDiagnostic?:{
+    vendorEnterpriseValueUsd:number|null;
+    reconstructedEnterpriseValueUsd:number|null;
+    differencePct:number|null;status:string;
+    vendorMarketCapUsd:number|null;
+    balanceSheetDebtUsd:number|null;
+    balanceSheetCashUsd:number|null;
+    balanceSheetDate:string|null;quoteTimestamp:string|null;
+    explanation:string;
+  };
   committee?:{decision:Verdict;ownershipThesis:string;committeeRationale:string;
     valuationEvidence:string;valuationDataQuality:string;
     strongestCounterEvidence:string[];requiredMonitoring:string[];
@@ -13,6 +23,7 @@ type Outcome={
   executionEnabled?:boolean;persisted?:boolean;
 };
 const symbols=["AMAT","ADI","ALAB"] as const;
+const formatUsd=(n:number|null|undefined)=>n==null?"Unavailable":"$"+(n/1e9).toFixed(3)+"B";
 export default function AgBuyDecisionTest(){
   const [symbol,setSymbol]=useState<(typeof symbols)[number]>("AMAT");
   const [busy,setBusy]=useState(false);
@@ -75,6 +86,20 @@ export default function AgBuyDecisionTest(){
         {outcome.quantitativeStatus&&<p className="text-sm">Quantitative status: {outcome.quantitativeStatus}</p>}
         {!!outcome.blockers?.length&&<p className="mt-2 text-sm">Blockers: {outcome.blockers.join("; ")}</p>}
         {outcome.quoteTimestamp&&<p className="text-xs">Latest quote timestamp: {outcome.quoteTimestamp}</p>}
+        {outcome.blockers?.includes("ENTERPRISE_VALUE_UNVERIFIED_OR_MISMATCH")&&
+          outcome.enterpriseValueDiagnostic&&<div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold">Enterprise-value reconciliation details</p>
+          <p className="mt-1">Vendor EV: {formatUsd(outcome.enterpriseValueDiagnostic.vendorEnterpriseValueUsd)}</p>
+          <p>Reconstructed EV: {formatUsd(outcome.enterpriseValueDiagnostic.reconstructedEnterpriseValueUsd)}</p>
+          <p>Difference: {outcome.enterpriseValueDiagnostic.differencePct==null
+            ?"Unavailable":outcome.enterpriseValueDiagnostic.differencePct.toFixed(2)+"%"}</p>
+          <p className="mt-1">Inputs: market cap {formatUsd(outcome.enterpriseValueDiagnostic.vendorMarketCapUsd)},
+            debt {formatUsd(outcome.enterpriseValueDiagnostic.balanceSheetDebtUsd)},
+            cash {formatUsd(outcome.enterpriseValueDiagnostic.balanceSheetCashUsd)}.</p>
+          <p className="mt-1 text-xs">Balance sheet: {outcome.enterpriseValueDiagnostic.balanceSheetDate??"undated"};
+            quote: {outcome.enterpriseValueDiagnostic.quoteTimestamp??"undated"}.</p>
+          <p className="mt-2 text-xs text-amber-900">{outcome.enterpriseValueDiagnostic.explanation}</p>
+        </div>}
         {!!outcome.limitations?.length&&<details className="mt-2 text-xs">
           <summary>Additional evidence limitations</summary>
           <p>{outcome.limitations.join("; ")}</p>
