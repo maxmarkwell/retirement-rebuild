@@ -7,7 +7,8 @@ const api=fs.readFileSync("app/api/accelerated-growth/committee-pilot/route.ts",
 assert.match(page,/db\.auth\.getUser\(\)/);
 assert.match(page,/if\(!user\)redirect\("\/login"\)/);
 assert.match(screen,/\["AMAT","ADI","ALAB"\]/);
-assert.match(screen,/fetch\("\/api\/accelerated-growth\/committee-pilot\?run=1&symbol="/);
+assert.match(screen,/fetch\("\/api\/accelerated-growth\/committee-pilot"\+query/);
+assert.match(screen,/\?run=1&symbol="\+symbol/);
 assert.match(screen,/setHttpStatus\(response.status\)/);
 assert.match(screen,/NO BUY DECISION REACHED/);
 assert.match(screen,/BUY \(HYPOTHETICAL\)|\{verdict\} \(HYPOTHETICAL\)/);
