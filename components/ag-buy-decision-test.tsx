@@ -1,0 +1,90 @@
+"use client";
+
+import {useState} from "react";
+type Verdict="BUY"|"WATCH"|"REJECT";
+type Outcome={
+  symbol?:string;error?:string;blockers?:string[];researchGate?:string;
+  quantitativeStatus?:string;quoteTimestamp?:string;limitations?:string[];
+  committee?:{decision:Verdict;ownershipThesis:string;committeeRationale:string;
+    valuationEvidence:string;valuationDataQuality:string;
+    strongestCounterEvidence:string[];requiredMonitoring:string[];
+    invalidation:string[];confidence:number};
+  decisionStatus?:string;portfolioEligible?:boolean;
+  executionEnabled?:boolean;persisted?:boolean;
+};
+const symbols=["AMAT","ADI","ALAB"] as const;
+export default function AgBuyDecisionTest(){
+  const [symbol,setSymbol]=useState<(typeof symbols)[number]>("AMAT");
+  const [busy,setBusy]=useState(false);
+  const [outcome,setOutcome]=useState<Outcome|null>(null);
+  const [httpStatus,setHttpStatus]=useState<number|null>(null);
+  async function run(){
+    if(busy)return;
+    setBusy(true);setOutcome(null);setHttpStatus(null);
+    try{
+      // Calls the existing server-authenticated Committee pilot. No
+      // browser supplied evidence, discretionary order or BUY size.
+      const response=await fetch("/api/accelerated-growth/committee-pilot?run=1&symbol="+symbol,
+        {cache:"no-store",credentials:"same-origin"});
+      const data:Outcome=await response.json();
+      setHttpStatus(response.status);
+      setOutcome(data);
+    }catch{
+      setOutcome({error:"PILOT_REQUEST_INTERRUPTED"});
+    }finally{setBusy(false);}
+  }
+  const verdict=outcome?.committee?.decision;
+  const blocked=!verdict&&outcome;
+  return <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 className="text-lg font-semibold text-slate-900">Can we find a BUY? Read-only Committee test</h2>
+    <p className="mt-2 text-sm text-slate-700">
+      Run one real-data research attempt against a fixed pilot company. The server
+      checks dated quotes, share reconciliation, fundamentals and cash-flow quality,
+      then attempts quantitative Discovery, catalyst research, adversarial research
+      and an independent Investment Committee decision. A run may stop at any gate.
+    </p>
+    <p className="mt-2 text-sm font-semibold text-amber-900">
+      This is NOT a trade. BUY means hypothetical ownership merit only, not an order
+      or portfolio eligibility. This test can consume paid FMP and AI requests.
+      There is no BUY quota and no guarantee of a BUY.
+    </p>
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <label htmlFor="ag-buy-pilot-symbol" className="text-sm font-medium">Pilot company</label>
+      <select id="ag-buy-pilot-symbol" className="rounded border border-slate-300 px-3 py-2"
+        value={symbol} disabled={busy} onChange={e=>setSymbol(e.target.value as typeof symbol)}>
+        {symbols.map(item=><option key={item} value={item}>{item}</option>)}
+      </select>
+      <button type="button" onClick={run} disabled={busy}
+        className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {busy?"Running research checks...":"Run one read-only BUY test"}
+      </button>
+    </div>
+    {outcome&&<div aria-live="polite" className="mt-5 rounded-lg border border-slate-200 p-4">
+      <p className="text-sm font-semibold">Result for {outcome.symbol??symbol}</p>
+      {verdict?<><p className="mt-2 text-xl font-bold">{verdict} (HYPOTHETICAL)</p>
+        <p className="mt-2 text-sm"><strong>Thesis:</strong> {outcome.committee?.ownershipThesis}</p>
+        <p className="mt-2 text-sm"><strong>Reasoning:</strong> {outcome.committee?.committeeRationale}</p>
+        <p className="mt-2 text-sm"><strong>Valuation:</strong> {outcome.committee?.valuationEvidence}</p>
+        <p className="mt-2 text-sm"><strong>Evidence quality:</strong> {outcome.committee?.valuationDataQuality}</p>
+        {!!outcome.committee?.strongestCounterEvidence?.length&&<p className="mt-2 text-sm">
+          <strong>Counter-evidence:</strong> {outcome.committee.strongestCounterEvidence.join("; ")}</p>}
+        {!!outcome.committee?.requiredMonitoring?.length&&<p className="mt-2 text-sm">
+          <strong>Monitor:</strong> {outcome.committee.requiredMonitoring.join("; ")}</p>}
+      </>:blocked?<><p className="mt-2 text-base font-semibold text-amber-900">NO BUY DECISION REACHED</p>
+        <p className="mt-1 text-sm">Stopped at: {outcome.error??outcome.researchGate??"UNVERIFIED_RESEARCH_GATE"}</p>
+        {outcome.quantitativeStatus&&<p className="text-sm">Quantitative status: {outcome.quantitativeStatus}</p>}
+        {!!outcome.blockers?.length&&<p className="mt-2 text-sm">Blockers: {outcome.blockers.join("; ")}</p>}
+        {outcome.quoteTimestamp&&<p className="text-xs">Latest quote timestamp: {outcome.quoteTimestamp}</p>}
+        {!!outcome.limitations?.length&&<details className="mt-2 text-xs">
+          <summary>Additional evidence limitations</summary>
+          <p>{outcome.limitations.join("; ")}</p>
+        </details>}
+        {httpStatus&&<p className="mt-2 text-xs text-slate-500">HTTP status: {httpStatus}</p>}
+      </>:null}
+      <p className="mt-3 text-xs text-slate-600">
+        Research only. No position sizing, order submission or portfolio writes. Results are
+        not saved; record findings externally if you want to compare pilot outcomes.
+      </p>
+    </div>}
+  </section>;
+}
