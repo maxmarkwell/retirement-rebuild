@@ -5,6 +5,16 @@ type Verdict="BUY"|"WATCH"|"REJECT";
 type Outcome={
   symbol?:string;error?:string;blockers?:string[];researchGate?:string;
   quantitativeStatus?:string;quoteTimestamp?:string;limitations?:string[];
+  quantitativeDiagnostic?:{
+    eligibility:{quarterCount:number;comparableRevenueGrowthPoints:number;
+      hasQuarterlyIncome:boolean;hasQuarterlyCashFlow:boolean;eligibleForScoring:boolean};
+    revenueTrajectoryPoints:number;operatingMarginTrajectoryPoints:number;
+    freeCashFlowMarginTrajectoryPoints:number;
+    latestFourQuarterFcf:Array<{quarterEnd:string|null;hasDateMatchedFcf:boolean;
+      hasRevenue:boolean;hasOperatingIncome:boolean}>;
+    missingChecks:string[];quantitativeScore:number;baselineStatus:string;
+    qualificationPath:string|null;
+  };
   enterpriseValueDiagnostic?:{
     vendorEnterpriseValueUsd:number|null;
     reconstructedEnterpriseValueUsd:number|null;
@@ -85,6 +95,25 @@ export default function AgBuyDecisionTest(){
         <p className="mt-1 text-sm">Stopped at: {outcome.error??outcome.researchGate??"UNVERIFIED_RESEARCH_GATE"}</p>
         {outcome.quantitativeStatus&&<p className="text-sm">Quantitative status: {outcome.quantitativeStatus}</p>}
         {!!outcome.blockers?.length&&<p className="mt-2 text-sm">Blockers: {outcome.blockers.join("; ")}</p>}
+        {outcome.quantitativeDiagnostic&&<div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold">Quantitative Discovery evidence check</p>
+          <p className="mt-1">Income quarters: {outcome.quantitativeDiagnostic.eligibility.quarterCount} of 8 required;
+            year-over-year revenue points: {outcome.quantitativeDiagnostic.revenueTrajectoryPoints} of 4 required;
+            operating-margin points: {outcome.quantitativeDiagnostic.operatingMarginTrajectoryPoints} of 3 required;
+            FCF-margin points: {outcome.quantitativeDiagnostic.freeCashFlowMarginTrajectoryPoints} of 3 required.</p>
+          <p className="mt-2 font-medium">Missing checks: {outcome.quantitativeDiagnostic.missingChecks.length
+            ?outcome.quantitativeDiagnostic.missingChecks.join("; ").replaceAll("_"," "):"No missing data check; candidate did not qualify under quantitative scoring."}</p>
+          <p className="mt-2 text-xs">Latest four cash-flow coverage (date-matched):</p>
+          <ul className="ml-5 mt-1 list-disc text-xs">
+            {outcome.quantitativeDiagnostic.latestFourQuarterFcf.map((q,index)=>
+              <li key={index}>{q.quarterEnd??"Undated quarter"}: {q.hasDateMatchedFcf?"FCF available":"FCF unavailable or unmatched"};
+                revenue {q.hasRevenue?"available":"missing"}, operating income {q.hasOperatingIncome?"available":"missing"}</li>)}
+          </ul>
+          <p className="mt-2 text-xs text-amber-900">
+            These are data sufficiency checks, not a stock recommendation. A missing vendor quarter
+            or cash-flow alignment issue must be verified before changing eligibility rules.</p>
+        </div>}
+
         {outcome.quoteTimestamp&&<p className="text-xs">Latest quote timestamp: {outcome.quoteTimestamp}</p>}
         {outcome.blockers?.includes("ENTERPRISE_VALUE_UNVERIFIED_OR_MISMATCH")&&
           outcome.enterpriseValueDiagnostic&&<div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">

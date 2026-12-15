@@ -85,6 +85,31 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         symbol, error: "CANDIDATE_NO_LONGER_ADVANCE",
         quantitativeStatus: candidate.score.status,
+        quantitativeDiagnostic: {
+          eligibility: candidate.acceleration.dataQuality,
+          revenueTrajectoryPoints: candidate.acceleration.revenueTrajectory.pointCount,
+          operatingMarginTrajectoryPoints: candidate.acceleration.operatingMarginTrajectory.pointCount,
+          freeCashFlowMarginTrajectoryPoints: candidate.acceleration.freeCashFlowMarginTrajectory.pointCount,
+          latestFourQuarterFcf: candidate.acceleration.quarters.slice(0,4).map(q=>({
+            quarterEnd:q.date,
+            hasDateMatchedFcf:q.freeCashFlowMargin!==null,
+            hasRevenue:q.revenue!==null,
+            hasOperatingIncome:q.operatingIncome!==null,
+          })),
+          missingChecks: [
+            ...(candidate.acceleration.quarters.length<8?["FEWER_THAN_8_INCOME_QUARTERS"]:[]),
+            ...(candidate.acceleration.revenueTrajectory.pointCount<4?["FEWER_THAN_4_YOY_REVENUE_GROWTH_POINTS"]:[]),
+            ...(candidate.acceleration.operatingMarginTrajectory.pointCount<3?["FEWER_THAN_3_OPERATING_MARGIN_POINTS"]:[]),
+            ...(candidate.acceleration.freeCashFlowMarginTrajectory.pointCount<3?["FEWER_THAN_3_FCF_MARGIN_POINTS"]:[]),
+            ...(candidate.acceleration.quarters.slice(0,4).some(q=>q.freeCashFlowMargin===null)?["LATEST_FOUR_QUARTERS_DATE_MATCHED_FCF_INCOMPLETE"]:[]),
+            ...(!candidate.acceleration.dataQuality.hasQuarterlyIncome?["QUARTERLY_INCOME_UNAVAILABLE"]:[]),
+            ...(!candidate.acceleration.dataQuality.hasQuarterlyCashFlow?["QUARTERLY_CASH_FLOW_UNAVAILABLE"]:[]),
+          ],
+          quantitativeScore: candidate.score.total,
+          baselineStatus: candidate.score.baselineStatus,
+          qualificationPath: candidate.score.qualificationPath,
+          scoreComponents: candidate.score.components,
+        },
         committeeDecisionsIssued: 0, persisted: false, executionEnabled: false,
       }, { status: 422, headers });
     }
