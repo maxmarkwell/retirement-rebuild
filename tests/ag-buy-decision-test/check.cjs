@@ -45,4 +45,25 @@ assert.match(api,/hasDateMatchedFcf:q\.freeCashFlowMargin!==null/);
 assert.match(screen,/Quantitative Discovery evidence check/);
 assert.match(screen,/latestFourQuarterFcf\.map/);
 assert.match(screen,/Missing checks/);
+
+assert.match(api,/requestedSymbol === "AUTO"/);
+assert.match(api,/run\.status !== "complete"/);
+assert.match(api,/run\.method !== "AG_SECTOR_DIVERSIFIED_FUNDAMENTAL_SAMPLE_V1"/);
+assert.match(api,/\.eq\("user_id",user\.id\)/);
+assert.match(api,/rows\.length !== 44/);
+assert.match(api,/rows\.some\(row=>row\.status!=="complete"\)/);
+assert.match(api,/row\.cohort==="shadow"/);
+assert.match(api,/\(row\.score as \{status\?:unknown\}\)\.status==="ADVANCE"/);
+assert.match(api,/NO_INDEPENDENT_SHADOW_ADVANCE/);
+assert.match(api,/symbol=qualified\[0\]\.symbol/);
+assert.match(api,/evaluateAcceleratedGrowthCandidate\(symbol\)/);
+assert.match(api,/runAgCommittee\(deepResearch, valuation\)/);
+assert.match(screen,/symbol=AUTO&runId=/);
+assert.match(screen,/Independent Discovery candidate/);
+assert.match(screen,/Test one discovered candidate \(paid research\)/);
+assert.match(screen,/discovery\.comparisonComplete/);
+assert.match(screen,/No candidate will be forced through/);
+assert.match(screen,/INDEPENDENT_SHADOW_ADVANCE/);
+assert.doesNotMatch(api,/executeTransactions|placeOrder|sizeAgBuy|executeAgPaperBuy/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
