@@ -1,8 +1,13 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect,useState} from "react";
+import Link from "next/link";
 type Verdict="BUY"|"WATCH"|"REJECT";
+type DiscoveryRun={runId?:string;comparisonComplete?:boolean;status?:string;
+  rows?:Array<{cohort:string;symbol:string;status:string;score:{status:string;total:number}|null}>;
+  error?:string};
 type Outcome={
+  source?:{method:string;runId:string|null;checkpointScore:number|null};
   symbol?:string;error?:string;blockers?:string[];researchGate?:string;
   quantitativeStatus?:string;quoteTimestamp?:string;limitations?:string[];
   quantitativeDiagnostic?:{
@@ -39,13 +44,37 @@ export default function AgBuyDecisionTest(){
   const [busy,setBusy]=useState(false);
   const [outcome,setOutcome]=useState<Outcome|null>(null);
   const [httpStatus,setHttpStatus]=useState<number|null>(null);
-  async function run(){
+  const [discovery,setDiscovery]=useState<DiscoveryRun|null>(null);
+  const [discoveryError,setDiscoveryError]=useState<string|null>(null);
+  const [lastRequested,setLastRequested]=useState<string>("AMAT");
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/accelerated-growth/checkpointed-shadow",{cache:"no-store",credentials:"same-origin"})
+      .then(async response=>{
+        if(!response.ok)throw Error("DISCOVERY_CHECKPOINT_LOOKUP_FAILED");
+        return await response.json() as DiscoveryRun;
+      }).then(data=>{if(active)setDiscovery(data);})
+      .catch(()=>{if(active)setDiscoveryError("Discovery checkpoint lookup unavailable");});
+    return ()=>{active=false};
+  },[]);
+  const eligibleShadow=discovery?.comparisonComplete
+    ? (discovery.rows??[]).filter(r=>r.cohort==="shadow"&&r.status==="complete"&&
+        r.score?.status==="ADVANCE").sort((a,b)=>(b.score?.total??0)-(a.score?.total??0)||
+        a.symbol.localeCompare(b.symbol)) : [];
+
+  async function run(mode:"fixed"|"shadow"="fixed"){
     if(busy)return;
+    if(mode==="shadow"&&(!discovery?.runId||!discovery.comparisonComplete||
+       !eligibleShadow.length))return;
+    setLastRequested(mode==="shadow"?"Independent shadow":symbol);
     setBusy(true);setOutcome(null);setHttpStatus(null);
     try{
       // Calls the existing server-authenticated Committee pilot. No
       // browser supplied evidence, discretionary order or BUY size.
-      const response=await fetch("/api/accelerated-growth/committee-pilot?run=1&symbol="+symbol,
+      const query=mode==="shadow"
+        ? "?run=1&symbol=AUTO&runId="+encodeURIComponent(discovery!.runId!)
+        : "?run=1&symbol="+symbol;
+      const response=await fetch("/api/accelerated-growth/committee-pilot"+query,
         {cache:"no-store",credentials:"same-origin"});
       const data:Outcome=await response.json();
       setHttpStatus(response.status);
@@ -75,14 +104,42 @@ export default function AgBuyDecisionTest(){
         value={symbol} disabled={busy} onChange={e=>setSymbol(e.target.value as typeof symbol)}>
         {symbols.map(item=><option key={item} value={item}>{item}</option>)}
       </select>
-      <button type="button" onClick={run} disabled={busy}
+      <button type="button" onClick={()=>run("fixed")} disabled={busy}
         className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
         {busy?"Running research checks...":"Run one read-only BUY test"}
       </button>
     </div>
+    <div className="mt-5 border-t border-slate-200 pt-4">
+      <h3 className="text-base font-semibold">Independent Discovery candidate</h3>
+      <p className="mt-1 text-sm text-slate-700">
+        Select one highest-scored quantitative ADVANCE from the previously saved,
+        completed independent 22-company shadow cohort. The server verifies the
+        cohort and reruns all valuation, quantitative, research and Committee gates.
+        This is a fresh research test, not a persisted decision or a guaranteed BUY.
+      </p>
+      <p className="mt-2 text-xs text-slate-600">
+        {discoveryError??(!discovery?"Loading Discovery checkpoints...":
+          !discovery.comparisonComplete?
+          "No completed 44-company comparison available. Complete Discovery checkpoints first.":
+          eligibleShadow.length?
+          eligibleShadow.length+" independently sampled ADVANCE candidate(s); the first candidate is "+
+            eligibleShadow[0].symbol+".":"Completed shadow cohort has no quantitative ADVANCE candidate. No candidate will be forced through.")}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy||!discovery?.comparisonComplete||
+          !eligibleShadow.length} onClick={()=>run("shadow")}
+          className="rounded bg-cyan-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          {busy?"Running research checks...":"Test one discovered candidate (paid research)"}
+        </button>
+        <Link className="text-sm font-semibold text-cyan-800 underline"
+          href="/accelerated-growth/discovery-shadow">Discovery comparison checkpoints</Link>
+      </div>
+    </div>
     {outcome&&<div aria-live="polite" className="mt-5 rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-semibold">Result for {outcome.symbol??symbol}</p>
+      <p className="text-sm font-semibold">Result for {outcome.symbol??lastRequested}</p>
       {verdict?<><p className="mt-2 text-xl font-bold">{verdict} (HYPOTHETICAL)</p>
+        {outcome.source?.method==="INDEPENDENT_SHADOW_ADVANCE"&&
+          <p className="mt-1 text-xs font-semibold text-cyan-800">Selected by independent saved Discovery cohort; Committee was not given a user-nominated stock.</p>}
         <p className="mt-2 text-sm"><strong>Thesis:</strong> {outcome.committee?.ownershipThesis}</p>
         <p className="mt-2 text-sm"><strong>Reasoning:</strong> {outcome.committee?.committeeRationale}</p>
         <p className="mt-2 text-sm"><strong>Valuation:</strong> {outcome.committee?.valuationEvidence}</p>

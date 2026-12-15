@@ -44,13 +44,59 @@ export async function GET(request: NextRequest) {
     error: "AUTH_REQUIRED", executionEnabled: false,
   }, { status: 401, headers });
 
-  const symbol = (request.nextUrl.searchParams.get("symbol") ?? "").trim().toUpperCase();
-  if (request.nextUrl.searchParams.get("run") !== "1" || !pilot.has(symbol)) {
+  const requestedSymbol = (request.nextUrl.searchParams.get("symbol") ?? "").trim().toUpperCase();
+  const runId = (request.nextUrl.searchParams.get("runId") ?? "").trim();
+  if (request.nextUrl.searchParams.get("run") !== "1" ||
+      (!pilot.has(requestedSymbol) && requestedSymbol !== "AUTO")) {
     return NextResponse.json({
-      error: "EXPLICIT_SINGLE_SYMBOL_COMMITTEE_PILOT_REQUIRED",
-      instruction: "Use ?run=1&symbol=AMAT (or ADI or ALAB) to perform one read-only comparison.",
+      error: "EXPLICIT_COMMITTEE_PILOT_REQUIRED",
+      instruction: "Use ?run=1&symbol=AMAT (or ADI or ALAB), or run=1&symbol=AUTO&runId=<completed-shadow-run-id> for one independently discovered stock.",
       executionEnabled: false,
     }, { status: 400, headers });
+  }
+  let symbol = requestedSymbol;
+  let source: {method: "FIXED_SYMBOL_PILOT"|"INDEPENDENT_SHADOW_ADVANCE";runId:string|null;checkpointScore:number|null} = {
+    method: "FIXED_SYMBOL_PILOT", runId:null, checkpointScore:null,
+  };
+  // AUTO is selected exclusively from the authenticated user's completed,
+  // frozen 22-vs-22 Discovery run. Browser symbols cannot bypass this step.
+  if (requestedSymbol === "AUTO") {
+    if (!/^[0-9a-f-]{36}$/i.test(runId)) return NextResponse.json({
+      error: "COMPLETED_DISCOVERY_RUN_ID_REQUIRED", executionEnabled:false,
+    }, {status:400,headers});
+    const {data:run,error:runError}=await db.from("ag_discovery_shadow_runs")
+      .select("id,status,method").eq("id",runId).eq("user_id",user.id).maybeSingle();
+    if (runError || !run || run.status !== "complete" ||
+        run.method !== "AG_SECTOR_DIVERSIFIED_FUNDAMENTAL_SAMPLE_V1")
+      return NextResponse.json({
+        error:"COMPLETED_DISCOVERY_RUN_REQUIRED",executionEnabled:false,
+      },{status:422,headers});
+    const {data:rows,error:rowsError}=await db.from("ag_discovery_shadow_checkpoints")
+      .select("cohort,symbol,status,score").eq("run_id",runId).eq("user_id",user.id);
+    if (rowsError || !rows || rows.length !== 44 ||
+        rows.some(row=>row.status!=="complete") ||
+        rows.filter(row=>row.cohort==="shadow").length!==22 ||
+        rows.filter(row=>row.cohort==="incumbent").length!==22)
+      return NextResponse.json({
+        error:"DISCOVERY_CHECKPOINTS_INCOMPLETE",executionEnabled:false,
+      },{status:422,headers});
+    const qualified=rows.filter(row=>row.cohort==="shadow" &&
+        row.score && typeof row.score==="object" &&
+        (row.score as {status?:unknown}).status==="ADVANCE" &&
+        typeof (row.score as {total?:unknown}).total==="number" &&
+        Number.isFinite((row.score as {total:number}).total) &&
+        typeof row.symbol==="string" && /^[A-Z][A-Z0-9.-]{0,9}$/.test(row.symbol))
+      .sort((a,b)=>(b.score as {total:number}).total -
+        (a.score as {total:number}).total || a.symbol.localeCompare(b.symbol));
+    if (!qualified.length) return NextResponse.json({
+      error:"NO_INDEPENDENT_SHADOW_ADVANCE",
+      researchGate:"NO_QUALIFIED_DISCOVERY_CANDIDATE",
+      shadowEvaluated:22,committeeDecisionsIssued:0,
+      persisted:false,executionEnabled:false,
+    },{status:422,headers});
+    symbol=qualified[0].symbol;
+    source={method:"INDEPENDENT_SHADOW_ADVANCE",runId,
+      checkpointScore:(qualified[0].score as {total:number}).total};
   }
   try {
     // Retrieve quote, SEC share evidence, and four-quarter financial periods
@@ -59,7 +105,7 @@ export async function GET(request: NextRequest) {
     const blockers = assessPilotValuation(valuation, Date.now());
     if (blockers.length > 0) {
       return NextResponse.json({
-        symbol, error: "VALUATION_EVIDENCE_NOT_READY", blockers,
+        symbol, source, error: "VALUATION_EVIDENCE_NOT_READY", blockers,
         snapshotVersion: valuation.version,
         quoteTimestamp: valuation.reconciliation.quoteTimestamp,
         secShareStatus: valuation.secReconciliation.status,
@@ -83,7 +129,7 @@ export async function GET(request: NextRequest) {
     const candidate = await evaluateAcceleratedGrowthCandidate(symbol);
     if (!candidate.acceleration.dataQuality.eligibleForScoring || candidate.score.status !== "ADVANCE") {
       return NextResponse.json({
-        symbol, error: "CANDIDATE_NO_LONGER_ADVANCE",
+        symbol, source, error: "CANDIDATE_NO_LONGER_ADVANCE",
         quantitativeStatus: candidate.score.status,
         quantitativeDiagnostic: {
           eligibility: candidate.acceleration.dataQuality,
@@ -119,14 +165,14 @@ export async function GET(request: NextRequest) {
     const catalyst = await researchAgCatalyst(researchCandidate);
     if (catalyst.catalystStatus === "NOT_FOUND") {
       return NextResponse.json({
-        symbol, researchGate: "STOP_NO_SUPPORTED_CATALYST",
+        symbol, source, researchGate: "STOP_NO_SUPPORTED_CATALYST",
         committeeDecisionsIssued: 0, persisted: false, executionEnabled: false,
       }, { status: 422, headers });
     }
     const deepResearch = await researchAgDeepCandidate(researchCandidate, catalyst, null);
     if (deepResearch.researchStatus !== "PROCEED") {
       return NextResponse.json({
-        symbol, researchGate: deepResearch.researchStatus,
+        symbol, source, researchGate: deepResearch.researchStatus,
         committeeDecisionsIssued: 0, persisted: false, executionEnabled: false,
       }, { status: 422, headers });
     }
@@ -136,8 +182,9 @@ export async function GET(request: NextRequest) {
     // are intentionally NOT imported or invoked.
     const committee = await runAgCommittee(deepResearch, valuation);
     return NextResponse.json({
-      symbol, generatedAt: new Date().toISOString(),
-      cohort: ["AMAT", "ADI", "ALAB"], method: "AG_INDEPENDENT_COMMITTEE_READONLY_V1",
+      symbol, generatedAt: new Date().toISOString(), source,
+      cohort: source.method==="FIXED_SYMBOL_PILOT" ? ["AMAT", "ADI", "ALAB"] : ["independent-shadow"],
+      method: "AG_DISCOVERY_COMMITTEE_READONLY_V2",
       quantitativeScore: candidate.score.total,
       catalystStatus: catalyst.catalystStatus, deepResearchGate: deepResearch.researchStatus,
       valuation, committee,
@@ -147,7 +194,7 @@ export async function GET(request: NextRequest) {
     }, { headers });
   } catch {
     return NextResponse.json({
-      error: "AG_COMMITTEE_PILOT_INCOMPLETE",
+      symbol, source, error: "AG_COMMITTEE_PILOT_INCOMPLETE",
       detail: "One or more vendor or model stages failed. No partial Committee decision is accepted.",
       persisted: false, executionEnabled: false,
     }, { status: 503, headers });
