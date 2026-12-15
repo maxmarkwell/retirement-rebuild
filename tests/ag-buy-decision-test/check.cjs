@@ -19,4 +19,20 @@ assert.match(api,/portfolioEligible: false, executionEnabled: false, persisted: 
 assert.match(api,/new Set\(\["AMAT", "ADI", "ALAB"\]\)/);
 assert.doesNotMatch(screen,/\/api\/.*(?:execute|buy|trade|order|portfolio)/i);
 assert.doesNotMatch(screen,/\.from\(|\.insert\(|\.update\(|\.upsert\(/);
+
+assert.match(screen,/Enterprise-value reconciliation details/);
+assert.match(screen,/vendorEnterpriseValueUsd/);
+assert.match(screen,/reconstructedEnterpriseValueUsd/);
+assert.match(screen,/differencePct\.toFixed\(2\)/);
+assert.match(screen,/balanceSheetDate/);
+assert.match(screen,/balanceSheetDebtUsd/);
+assert.match(screen,/balanceSheetCashUsd/);
+assert.match(api,/enterpriseValueDiagnostic:/);
+assert.match(api,/vendorEnterpriseValueUsd: valuation\.enterpriseValue/);
+assert.match(api,/reconstructedEnterpriseValueUsd: valuation\.reconciliation\.computedEnterpriseValue/);
+assert.match(api,/differencePct: valuation\.reconciliation\.enterpriseValueDifferencePct/);
+assert.match(api,/ENTERPRISE_VALUE_UNVERIFIED_OR_MISMATCH/);
+assert.match(api,/snapshot\.reconciliation\.enterpriseValueStatus !== "MATCH"/);
+assert.doesNotMatch(api,/if\s*\(.*enterpriseValueStatus\s*===\s*"MISMATCH"\).*continue/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
