@@ -80,6 +80,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         error:"DISCOVERY_CHECKPOINTS_INCOMPLETE",executionEnabled:false,
       },{status:422,headers});
+    const rankRaw=request.nextUrl.searchParams.get("rank")??"1";
+    const rank=Number(rankRaw);
+    if(!/^[1-5]$/.test(rankRaw)||!Number.isInteger(rank))
+      return NextResponse.json({error:"SHADOW_RANK_OUT_OF_RANGE",executionEnabled:false},
+        {status:400,headers});
     const qualified=rows.filter(row=>row.cohort==="shadow" &&
         row.score && typeof row.score==="object" &&
         (row.score as {status?:unknown}).status==="ADVANCE" &&
@@ -94,9 +99,14 @@ export async function GET(request: NextRequest) {
       shadowEvaluated:22,committeeDecisionsIssued:0,
       persisted:false,executionEnabled:false,
     },{status:422,headers});
-    symbol=qualified[0].symbol;
+    const selected=qualified[rank-1];
+    if(!selected) return NextResponse.json({
+      error:"SHADOW_ADVANCE_RANK_UNAVAILABLE",availableAdvanceCount:qualified.length,
+      committeeDecisionsIssued:0,persisted:false,executionEnabled:false,
+    },{status:422,headers});
+    symbol=selected.symbol;
     source={method:"INDEPENDENT_SHADOW_ADVANCE",runId,
-      checkpointScore:(qualified[0].score as {total:number}).total};
+      checkpointScore:(selected.score as {total:number}).total};
   }
   try {
     // Retrieve quote, SEC share evidence, and four-quarter financial periods
