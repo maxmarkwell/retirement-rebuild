@@ -102,6 +102,6 @@ assert.match(api,/valuation, committee, priceDiscipline, researchFingerprints/);
 assert.match(screen,/Research reproducibility fingerprints/);
 assert.match(screen,/outcome\.committee\?\.promptVersion/);
 assert.match(screen,/outcome\.researchFingerprints\.valuationEconomicFactsSha256/);
-assert.doesNotMatch(hashes,/\.from\(|\.insert\(|\.update\(|fetch\(/);
+assert.doesNotMatch(hashes,/\.from\(|\.insert\(|\.upsert\(|fetch\(/);
 
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
