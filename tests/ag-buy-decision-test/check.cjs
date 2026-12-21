@@ -73,4 +73,21 @@ assert.match(screen,/No candidate will be forced through/);
 assert.match(screen,/INDEPENDENT_SHADOW_ADVANCE/);
 assert.doesNotMatch(api,/executeTransactions|placeOrder|sizeAgBuy|executeAgPaperBuy/);
 
+const price=fs.readFileSync("lib/discovery/accelerated-growth/price-discipline.ts","utf8");
+assert.match(api,/assessAgPriceDiscipline\(valuation, Date\.now\(\)\)/);
+assert.match(api,/committee\.decision === "BUY"/);
+assert.match(api,/valuation, committee, priceDiscipline/);
+assert.match(screen,/Price &amp; margin-of-safety preflight/);
+assert.match(screen,/ENTRY PRICE NOT ESTABLISHED/);
+assert.match(screen,/reverseEarningsHurdle\.map/);
+assert.match(screen,/Why entry economics are not verified/);
+assert.match(price,/SEC_TTM_FINANCIALS_NOT_RECONCILED/);
+assert.match(price,/WORKING_CAPITAL_COMPONENTS_NOT_RECONCILED/);
+assert.match(price,/FORWARD_CASH_FLOW_AND_DILUTION_ASSUMPTIONS_NOT_VERIFIED/);
+assert.match(price,/status: "NOT_READY"/);
+assert.match(price,/entryValueUsd: null/);
+assert.match(price,/marginOfSafetyPct: null/);
+assert.match(price,/authorization: false/);
+assert.doesNotMatch(price,/executeTransactions|placeOrder|sizeAgBuy|executeAgPaperBuy/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
