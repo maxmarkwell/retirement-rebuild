@@ -2,6 +2,7 @@
 
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import { assessAgDecisionStability, type AgStabilityRun, type AgStabilityAssessment } from "@/lib/discovery/accelerated-growth/decision-stability";
 type Verdict="BUY"|"WATCH"|"REJECT";
 type DiscoveryRun={runId?:string;comparisonComplete?:boolean;status?:string;
   rows?:Array<{cohort:string;symbol:string;status:string;score:{status:string;total:number}|null}>;
@@ -63,6 +64,10 @@ export default function AgBuyDecisionTest(){
   const [discoveryError,setDiscoveryError]=useState<string|null>(null);
   const [lastRequested,setLastRequested]=useState<string>("AMAT");
   const [shadowRank,setShadowRank]=useState(1);
+  // Session-only, never persisted. A reload clears comparisons and no
+  // research result is used as a portfolio signal.
+  const [researchHistory,setResearchHistory]=useState<AgStabilityRun[]>([]);
+  const [stability,setStability]=useState<AgStabilityAssessment|null>(null);
   useEffect(()=>{
     let active=true;
     fetch("/api/accelerated-growth/checkpointed-shadow",{cache:"no-store",credentials:"same-origin"})
@@ -83,7 +88,7 @@ export default function AgBuyDecisionTest(){
     if(mode==="shadow"&&(!discovery?.runId||!discovery.comparisonComplete||
        !eligibleShadow.length))return;
     setLastRequested(mode==="shadow"?"Independent shadow":symbol);
-    setBusy(true);setOutcome(null);setHttpStatus(null);
+    setBusy(true);setOutcome(null);setHttpStatus(null);setStability(null);
     try{
       // Calls the existing server-authenticated Committee pilot. No
       // browser supplied evidence, discretionary order or BUY size.
@@ -95,6 +100,24 @@ export default function AgBuyDecisionTest(){
       const data:Outcome=await response.json();
       setHttpStatus(response.status);
       setOutcome(data);
+      if(response.ok&&data.symbol&&data.committee?.decision&&data.generatedAt){
+        const hashes=data.researchFingerprints;
+        const record:AgStabilityRun={
+          symbol:data.symbol, verdict:data.committee.decision,
+          generatedAt:data.generatedAt,
+          sourceMethod:data.source?.method??"UNKNOWN",
+          sourceRunId:data.source?.runId??null,
+          model:data.committee.model??null,
+          promptVersion:data.committee.promptVersion??null,
+          economicFactsHash:hashes?.valuationEconomicFactsSha256??null,
+          fullValuationHash:hashes?.fullValuationSha256??null,
+          quantitativeHash:hashes?.quantitativeSha256??null,
+          catalystHash:hashes?.catalystSha256??null,
+          deepResearchHash:hashes?.deepResearchSha256??null,
+        };
+        setStability(assessAgDecisionStability(researchHistory,record));
+        setResearchHistory(prev=>[...prev.slice(-19),record]);
+      }
     }catch{
       setOutcome({error:"PILOT_REQUEST_INTERRUPTED"});
     }finally{setBusy(false);}
@@ -162,6 +185,20 @@ export default function AgBuyDecisionTest(){
     {outcome&&<div aria-live="polite" className="mt-5 rounded-lg border border-slate-200 p-4">
       <p className="text-sm font-semibold">Result for {outcome.symbol??lastRequested}</p>
       {verdict?<><p className="mt-2 text-xl font-bold">{verdict} (HYPOTHETICAL)</p>
+        {stability&&<section className="mt-3 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm">
+          <p className="font-semibold">Decision stability: {stability.status.replaceAll("_"," ")}</p>
+          {stability.priorVerdict&&<p className="mt-1">
+            Previous comparable run: {stability.priorVerdict}; current run: {stability.currentVerdict}.
+            Economic facts {stability.economicFactsIdentical===null?"not comparable":
+              stability.economicFactsIdentical?"match":"changed"}.
+          </p>}
+          <p className="mt-1">{stability.explanation}</p>
+          <p className="mt-2 text-xs text-slate-600">
+            This comparison is held only while this page is open. It does not retrieve
+            historical runs, establish a stable investment signal, or authorize trades.
+            Do not rerun paid research solely to force agreement.
+          </p>
+        </section>}
         {outcome.source?.method==="INDEPENDENT_SHADOW_ADVANCE"&&
           <p className="mt-1 text-xs font-semibold text-cyan-800">Selected by independent saved Discovery cohort; Committee was not given a user-nominated stock.</p>}
         {outcome.priceDiscipline&&<section className="mt-4 rounded-md border border-slate-300 bg-slate-50 p-4">
