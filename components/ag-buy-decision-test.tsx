@@ -7,6 +7,13 @@ type Verdict="BUY"|"WATCH"|"REJECT";
 type DiscoveryRun={runId?:string;comparisonComplete?:boolean;status?:string;
   rows?:Array<{cohort:string;symbol:string;status:string;score:{status:string;total:number}|null}>;
   error?:string};
+type SavedHistoryEntry={
+  id:string;symbol:string;verdict:Verdict;sourceMethod:string;
+  generatedAt:string;quotePrice:number|null;quoteTimestamp:string|null;
+  evidenceQuality:string;stabilityStatus:string;economicFactsIdentical:boolean|null;
+  inputsIdentical:boolean|null;explanation:string;
+};
+type HistoryResponse={entries:SavedHistoryEntry[];count:number;error?:string};
 type Outcome={
   source?:{method:string;runId:string|null;checkpointScore:number|null};
   symbol?:string;error?:string;blockers?:string[];researchGate?:string;
@@ -35,6 +42,7 @@ type Outcome={
     version:string; valuationEconomicFactsSha256:string; fullValuationSha256:string;
     quantitativeSha256:string;catalystSha256:string;deepResearchSha256:string;
   };
+  historySave?:{status:"NOT_REQUESTED"|"SAVED"|"FAILED";id:string|null};
   generatedAt?:string;
   committeeModelVersion?:string;
   priceDiscipline?:{
@@ -64,6 +72,23 @@ export default function AgBuyDecisionTest(){
   const [discoveryError,setDiscoveryError]=useState<string|null>(null);
   const [lastRequested,setLastRequested]=useState<string>("AMAT");
   const [shadowRank,setShadowRank]=useState(1);
+  const [saveResearch,setSaveResearch]=useState(false);
+  const [history,setHistory]=useState<SavedHistoryEntry[]>([]);
+  const [historyLoadError,setHistoryLoadError]=useState<string|null>(null);
+  async function loadSavedHistory(){
+    try{
+      const response=await fetch("/api/accelerated-growth/research-history",
+        {credentials:"same-origin",cache:"no-store"});
+      if(!response.ok)throw Error("HISTORY_NOT_AVAILABLE");
+      const data=await response.json() as HistoryResponse;
+      setHistory(data.entries??[]);
+      setHistoryLoadError(null);
+    }catch{
+      setHistoryLoadError("Unable to load saved research history.");
+    }
+  }
+  useEffect(()=>{void loadSavedHistory();},[]);
+
   // Session-only, never persisted. A reload clears comparisons and no
   // research result is used as a portfolio signal.
   const [researchHistory,setResearchHistory]=useState<AgStabilityRun[]>([]);
@@ -95,11 +120,22 @@ export default function AgBuyDecisionTest(){
       const query=mode==="shadow"
         ? "?run=1&symbol=AUTO&runId="+encodeURIComponent(discovery!.runId!)+"&rank="+shadowRank
         : "?run=1&symbol="+symbol;
-      const response=await fetch("/api/accelerated-growth/committee-pilot"+query,
-        {cache:"no-store",credentials:"same-origin"});
+      const response=saveResearch
+        ? await fetch("/api/accelerated-growth/committee-pilot",{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            cache:"no-store",credentials:"same-origin",
+            body:JSON.stringify({
+              action:"run_and_save",symbol:mode==="shadow"?"AUTO":symbol,
+              ...(mode==="shadow"?{rank:shadowRank,runId:discovery!.runId}:{}),
+              attemptId:crypto.randomUUID(),
+            }),
+          })
+        : await fetch("/api/accelerated-growth/committee-pilot"+query,
+            {cache:"no-store",credentials:"same-origin"});
       const data:Outcome=await response.json();
       setHttpStatus(response.status);
       setOutcome(data);
+      if(data.historySave?.status==="SAVED")void loadSavedHistory();
       if(response.ok&&data.symbol&&data.committee?.decision&&data.generatedAt){
         const hashes=data.researchFingerprints;
         const record:AgStabilityRun={
@@ -137,6 +173,13 @@ export default function AgBuyDecisionTest(){
       or portfolio eligibility. This test can consume paid FMP and AI requests.
       There is no BUY quota and no guarantee of a BUY.
     </p>
+    <label className="mt-4 flex items-start gap-2 text-sm">
+      <input type="checkbox" checked={saveResearch} disabled={busy}
+        onChange={event=>setSaveResearch(event.target.checked)} />
+      Save a compact research outcome to my private history when this run reaches the Committee.
+      No raw research dossier, portfolio decision, trade, or position size is saved.
+      Saving is optional and applies only to this explicit new paid research run.
+    </label>
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <label htmlFor="ag-buy-pilot-symbol" className="text-sm font-medium">Pilot company</label>
       <select id="ag-buy-pilot-symbol" className="rounded border border-slate-300 px-3 py-2"
@@ -280,6 +323,12 @@ export default function AgBuyDecisionTest(){
         </details>}
         {httpStatus&&<p className="mt-2 text-xs text-slate-500">HTTP status: {httpStatus}</p>}
       </>:null}
+      {outcome.historySave?.status==="SAVED"&&
+        <p className="mt-3 text-sm font-semibold text-emerald-800">Research summary saved to private history.</p>}
+      {outcome.historySave?.status==="FAILED"&&
+        <p className="mt-3 text-sm font-semibold text-amber-900">
+          Research completed, but history was not saved. Do not rerun paid research merely to retry saving.
+        </p>}
       {outcome.researchFingerprints&&<details className="mt-4 rounded-md border border-slate-200 p-3 text-xs">
         <summary className="cursor-pointer font-semibold">Research reproducibility fingerprints</summary>
         <p className="mt-2">These SHA-256 digests are not proof of data accuracy.
@@ -301,8 +350,36 @@ export default function AgBuyDecisionTest(){
       </details>}
       <p className="mt-3 text-xs text-slate-600">
         Research only. No position sizing, order submission or portfolio writes. Results are
-        not saved; record findings externally if you want to compare pilot outcomes.
+        saved only when the save option is enabled and confirmed above. Investment decisions are never persisted by this lab.
       </p>
     </div>}
+    <section className="mt-5 rounded-lg border border-slate-200 p-4">
+      <h3 className="text-base font-semibold">Saved research history (last 50)</h3>
+      <p className="mt-1 text-xs text-slate-600">Only explicitly saved Committee results are listed.
+        These are user-scoped research summaries, not tamper-proof compliance records or
+        position decisions. Prior unsaved LRCX/FTK/CTRI outcomes cannot be reconstructed.</p>
+      {historyLoadError&&<p className="mt-2 text-sm text-amber-900">{historyLoadError}</p>}
+      {!historyLoadError&&history.length===0&&<p className="mt-2 text-sm text-slate-600">
+        No saved research outcomes yet. Existing read-only experiments are not retroactively saved.
+      </p>}
+      {history.length>0&&<div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b">
+            <th className="p-2">Research date</th><th className="p-2">Symbol</th>
+            <th className="p-2">Committee</th><th className="p-2">History comparison</th>
+          </tr></thead>
+          <tbody>{history.map(item=><tr key={item.id} className="border-b border-slate-100">
+            <td className="p-2 text-xs">{new Date(item.generatedAt).toLocaleString()}</td>
+            <td className="p-2 font-semibold">{item.symbol}</td>
+            <td className="p-2">{item.verdict}</td>
+            <td className="p-2 text-xs">
+              <span>{item.stabilityStatus.replaceAll("_"," ")}</span>
+              <details><summary className="cursor-pointer underline">Evidence</summary>
+                <p>{item.explanation}</p></details>
+            </td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </section>
   </section>;
 }
