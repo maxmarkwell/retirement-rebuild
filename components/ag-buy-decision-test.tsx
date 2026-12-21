@@ -30,6 +30,15 @@ type Outcome={
     balanceSheetDate:string|null;quoteTimestamp:string|null;
     explanation:string;
   };
+  priceDiscipline?:{
+    status:string;conclusion:string;priceAtQuoteUsd:number|null;
+    quoteTimestamp:string|null;trailingPriceToEarnings:number|null;
+    trailingFcfYieldPct:number|null;cashConversionPct:number|null;
+    reverseEarningsHurdle:Array<{terminalPriceToEarnings:number;annualEarningsGrowthRequiredPct:number}>;
+    horizonYears:number;illustrativeAnnualReturnHurdlePct:number;
+    entryValueUsd:null;marginOfSafetyPct:null;missingEvidence:string[];
+    authorization:false;explanation:string;
+  }|null;
   committee?:{decision:Verdict;ownershipThesis:string;committeeRationale:string;
     valuationEvidence:string;valuationDataQuality:string;
     strongestCounterEvidence:string[];requiredMonitoring:string[];
@@ -149,6 +158,33 @@ export default function AgBuyDecisionTest(){
       {verdict?<><p className="mt-2 text-xl font-bold">{verdict} (HYPOTHETICAL)</p>
         {outcome.source?.method==="INDEPENDENT_SHADOW_ADVANCE"&&
           <p className="mt-1 text-xs font-semibold text-cyan-800">Selected by independent saved Discovery cohort; Committee was not given a user-nominated stock.</p>}
+        {outcome.priceDiscipline&&<section className="mt-4 rounded-md border border-slate-300 bg-slate-50 p-4">
+          <h3 className="text-sm font-semibold text-slate-900">Price &amp; margin-of-safety preflight</h3>
+          <p className="mt-1 font-semibold text-amber-900">ENTRY PRICE NOT ESTABLISHED</p>
+          <p className="mt-1 text-xs text-slate-600">
+            No validated margin of safety or entry value. The Committee's BUY is ownership-merit
+            research only. This price preflight cannot authorize an order or position size.
+          </p>
+          {outcome.priceDiscipline.reverseEarningsHurdle.length>0&&<>
+            <p className="mt-3 text-sm font-semibold">Reverse earnings-growth hurdle (illustrative, not a forecast)</p>
+            <p className="text-xs text-slate-600">
+              Required annual net-income growth over {outcome.priceDiscipline.horizonYears} years
+              for a hypothetical {outcome.priceDiscipline.illustrativeAnnualReturnHurdlePct}% annual
+              price return, under fixed ending P/E assumptions. No dividends or taxes modeled.
+            </p>
+            <table className="mt-2 w-full text-left text-sm">
+              <thead><tr><th className="py-1">Ending P/E</th><th className="py-1">Required annual earnings growth</th></tr></thead>
+              <tbody>{outcome.priceDiscipline.reverseEarningsHurdle.map(item=><tr key={item.terminalPriceToEarnings}>
+                <td className="py-1">{item.terminalPriceToEarnings}×</td>
+                <td className="py-1">{item.annualEarningsGrowthRequiredPct.toFixed(1)}%</td>
+              </tr>)}</tbody>
+            </table>
+          </>}
+          <details className="mt-3 text-xs"><summary>Why entry economics are not verified</summary>
+            <p className="mt-1">{outcome.priceDiscipline.missingEvidence.join("; ").replaceAll("_"," ")}</p>
+            <p className="mt-2">{outcome.priceDiscipline.explanation}</p>
+          </details>
+        </section>}
         <p className="mt-2 text-sm"><strong>Thesis:</strong> {outcome.committee?.ownershipThesis}</p>
         <p className="mt-2 text-sm"><strong>Reasoning:</strong> {outcome.committee?.committeeRationale}</p>
         <p className="mt-2 text-sm"><strong>Valuation:</strong> {outcome.committee?.valuationEvidence}</p>
