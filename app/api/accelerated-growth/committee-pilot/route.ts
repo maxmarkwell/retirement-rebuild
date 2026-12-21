@@ -7,6 +7,7 @@ import { researchAgDeepCandidate } from "@/lib/discovery/accelerated-growth/deep
 import { getAgValuationSnapshot, type AgValuationSnapshot } from "@/lib/discovery/accelerated-growth/valuation-snapshot";
 import { runAgCommittee } from "@/lib/discovery/accelerated-growth/committee";
 import { assessAgPriceDiscipline } from "@/lib/discovery/accelerated-growth/price-discipline";
+import { fingerprintAgInput, AG_RESEARCH_FINGERPRINT_VERSION } from "@/lib/discovery/accelerated-growth/research-fingerprint";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -191,6 +192,28 @@ export async function GET(request: NextRequest) {
     // A BUY label is only a hypothetical ownership-merit research output.
     // The deterministic engine, authorization, allocation and execution
     // are intentionally NOT imported or invoked.
+    const researchFingerprints = {
+      version: AG_RESEARCH_FINGERPRINT_VERSION,
+      // Economic facts can remain identical while a fresh AI dossier changes.
+      valuationEconomicFactsSha256: fingerprintAgInput({
+        symbol, quotePrice:valuation.reconciliation.quotePrice,
+        quoteTimestamp:valuation.reconciliation.quoteTimestamp,
+        marketCap:valuation.marketCap,enterpriseValue:valuation.enterpriseValue,
+        ttmRevenue:valuation.ttmRevenue,ttmNetIncome:valuation.ttmNetIncome,
+        ttmFreeCashFlow:valuation.ttmFreeCashFlow,
+        quarterEnds:valuation.ttmQuarterEnds,
+        secShares:valuation.secReconciliation.sharesOutstanding,
+        secShareDate:valuation.secReconciliation.shareCountDate,
+        cash:valuation.reconciliation.balanceSheetCash,
+        debt:valuation.reconciliation.balanceSheetDebt,
+        balanceSheetDate:valuation.reconciliation.balanceSheetDate,
+      }),
+      fullValuationSha256: fingerprintAgInput(valuation),
+      quantitativeSha256: fingerprintAgInput(candidate),
+      catalystSha256: fingerprintAgInput(catalyst),
+      deepResearchSha256: fingerprintAgInput(deepResearch),
+      // A digest is a comparison aid, not a provenance or source-verification stamp.
+    };
     const committee = await runAgCommittee(deepResearch, valuation);
     const priceDiscipline = committee.decision === "BUY"
       ? assessAgPriceDiscipline(valuation, Date.now()) : null;
@@ -200,7 +223,7 @@ export async function GET(request: NextRequest) {
       method: "AG_DISCOVERY_COMMITTEE_READONLY_V2",
       quantitativeScore: candidate.score.total,
       catalystStatus: catalyst.catalystStatus, deepResearchGate: deepResearch.researchStatus,
-      valuation, committee, priceDiscipline,
+      valuation, committee, priceDiscipline, researchFingerprints,
       decisionStatus: "HYPOTHETICAL_RESEARCH_ONLY",
       portfolioEligible: false, executionEnabled: false, persisted: false,
       caveat: "Committee BUY is NOT a persisted investment decision or permission to size or execute trades. Verify all source claims, quote dates, and fiscal periods before any investment action.",
