@@ -30,6 +30,12 @@ type Outcome={
     balanceSheetDate:string|null;quoteTimestamp:string|null;
     explanation:string;
   };
+  researchFingerprints?:{
+    version:string; valuationEconomicFactsSha256:string; fullValuationSha256:string;
+    quantitativeSha256:string;catalystSha256:string;deepResearchSha256:string;
+  };
+  generatedAt?:string;
+  committeeModelVersion?:string;
   priceDiscipline?:{
     status:string;conclusion:string;priceAtQuoteUsd:number|null;
     quoteTimestamp:string|null;trailingPriceToEarnings:number|null;
@@ -39,7 +45,7 @@ type Outcome={
     entryValueUsd:null;marginOfSafetyPct:null;missingEvidence:string[];
     authorization:false;explanation:string;
   }|null;
-  committee?:{decision:Verdict;ownershipThesis:string;committeeRationale:string;
+  committee?:{decision:Verdict;model?:string;promptVersion?:string;ownershipThesis:string;committeeRationale:string;
     valuationEvidence:string;valuationDataQuality:string;
     strongestCounterEvidence:string[];requiredMonitoring:string[];
     invalidation:string[];confidence:number};
@@ -237,6 +243,25 @@ export default function AgBuyDecisionTest(){
         </details>}
         {httpStatus&&<p className="mt-2 text-xs text-slate-500">HTTP status: {httpStatus}</p>}
       </>:null}
+      {outcome.researchFingerprints&&<details className="mt-4 rounded-md border border-slate-200 p-3 text-xs">
+        <summary className="cursor-pointer font-semibold">Research reproducibility fingerprints</summary>
+        <p className="mt-2">These SHA-256 digests are not proof of data accuracy.
+          Compare them between runs to identify input changes without saving raw dossiers.</p>
+        {outcome.generatedAt&&<p>Run generated: {outcome.generatedAt}</p>}
+        <p>Committee model: {outcome.committee?.model??"Unavailable"}; prompt: {outcome.committee?.promptVersion??"Unavailable"}</p>
+        <p>Fingerprint version: {outcome.researchFingerprints.version}</p>
+        <div className="mt-2 space-y-1 font-mono break-all">
+          <p>Economic facts: {outcome.researchFingerprints.valuationEconomicFactsSha256}</p>
+          <p>Full valuation: {outcome.researchFingerprints.fullValuationSha256}</p>
+          <p>Quantitative: {outcome.researchFingerprints.quantitativeSha256}</p>
+          <p>Catalyst: {outcome.researchFingerprints.catalystSha256}</p>
+          <p>Deep research: {outcome.researchFingerprints.deepResearchSha256}</p>
+        </div>
+        <p className="mt-2">If economic facts match but dossier hashes differ, inspect
+          research-input drift. If all hashes and prompt/model match but the verdict
+          changes, investigate model variability. The digests themselves do not
+          identify which individual claim changed.</p>
+      </details>}
       <p className="mt-3 text-xs text-slate-600">
         Research only. No position sizing, order submission or portfolio writes. Results are
         not saved; record findings externally if you want to compare pilot outcomes.
