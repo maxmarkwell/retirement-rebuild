@@ -6,6 +6,7 @@ import { researchAgCatalyst } from "@/lib/discovery/accelerated-growth/catalyst-
 import { researchAgDeepCandidate } from "@/lib/discovery/accelerated-growth/deep-research";
 import { getAgValuationSnapshot, type AgValuationSnapshot } from "@/lib/discovery/accelerated-growth/valuation-snapshot";
 import { runAgCommittee } from "@/lib/discovery/accelerated-growth/committee";
+import { assessAgPriceDiscipline } from "@/lib/discovery/accelerated-growth/price-discipline";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -191,13 +192,15 @@ export async function GET(request: NextRequest) {
     // The deterministic engine, authorization, allocation and execution
     // are intentionally NOT imported or invoked.
     const committee = await runAgCommittee(deepResearch, valuation);
+    const priceDiscipline = committee.decision === "BUY"
+      ? assessAgPriceDiscipline(valuation, Date.now()) : null;
     return NextResponse.json({
       symbol, generatedAt: new Date().toISOString(), source,
       cohort: source.method==="FIXED_SYMBOL_PILOT" ? ["AMAT", "ADI", "ALAB"] : ["independent-shadow"],
       method: "AG_DISCOVERY_COMMITTEE_READONLY_V2",
       quantitativeScore: candidate.score.total,
       catalystStatus: catalyst.catalystStatus, deepResearchGate: deepResearch.researchStatus,
-      valuation, committee,
+      valuation, committee, priceDiscipline,
       decisionStatus: "HYPOTHETICAL_RESEARCH_ONLY",
       portfolioEligible: false, executionEnabled: false, persisted: false,
       caveat: "Committee BUY is NOT a persisted investment decision or permission to size or execute trades. Verify all source claims, quote dates, and fiscal periods before any investment action.",
