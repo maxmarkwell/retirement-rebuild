@@ -90,4 +90,18 @@ assert.match(price,/marginOfSafetyPct: null/);
 assert.match(price,/authorization: false/);
 assert.doesNotMatch(price,/executeTransactions|placeOrder|sizeAgBuy|executeAgPaperBuy/);
 
+const hashes=fs.readFileSync("lib/discovery/accelerated-growth/research-fingerprint.ts","utf8");
+assert.match(hashes,/createHash\("sha256"\)/);
+assert.match(hashes,/\.sort\(\(\[a\], \[b\]\) => a\.localeCompare\(b\)\)/);
+assert.match(api,/valuationEconomicFactsSha256: fingerprintAgInput/);
+assert.match(api,/fullValuationSha256: fingerprintAgInput\(valuation\)/);
+assert.match(api,/quantitativeSha256: fingerprintAgInput\(candidate\)/);
+assert.match(api,/catalystSha256: fingerprintAgInput\(catalyst\)/);
+assert.match(api,/deepResearchSha256: fingerprintAgInput\(deepResearch\)/);
+assert.match(api,/valuation, committee, priceDiscipline, researchFingerprints/);
+assert.match(screen,/Research reproducibility fingerprints/);
+assert.match(screen,/outcome\.committee\?\.promptVersion/);
+assert.match(screen,/outcome\.researchFingerprints\.valuationEconomicFactsSha256/);
+assert.doesNotMatch(hashes,/\.from\(|\.insert\(|\.update\(|fetch\(/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
