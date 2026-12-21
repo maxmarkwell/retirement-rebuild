@@ -104,4 +104,50 @@ assert.match(screen,/outcome\.committee\?\.promptVersion/);
 assert.match(screen,/outcome\.researchFingerprints\.valuationEconomicFactsSha256/);
 assert.doesNotMatch(hashes,/\.from\(|\.insert\(|\.upsert\(|fetch\(/);
 
+
+// Behavioral regressions: the policy compares trusted run summaries, never
+// transforms WATCH/REJECT into BUY or authorizes an investment action.
+const {assessAgDecisionStability}=require("../../lib/discovery/accelerated-growth/decision-stability.ts");
+const h=v=>v.repeat(64);
+const run=(verdict,overrides={})=>({
+  symbol:"LRCX",verdict,generatedAt:"2026-12-21T16:25:44Z",
+  sourceMethod:"INDEPENDENT_SHADOW_ADVANCE",sourceRunId:"saved-run-1",
+  model:"committee-model",promptVersion:"committee-prompt-v1",
+  economicFactsHash:h("a"),fullValuationHash:h("b"),
+  quantitativeHash:h("c"),catalystHash:h("d"),deepResearchHash:h("e"),
+  ...overrides,
+});
+const first=assessAgDecisionStability([],run("BUY"));
+assert.equal(first.status,"SINGLE_RUN_UNCONFIRMED");
+const same=assessAgDecisionStability([run("BUY")],run("BUY"));
+assert.equal(same.status,"REPEATED_VERDICT_IDENTICAL_INPUTS");
+const sameConflict=assessAgDecisionStability([run("BUY")],run("WATCH"));
+assert.equal(sameConflict.status,"CONFLICT_IDENTICAL_INPUTS");
+const evidenceConflict=assessAgDecisionStability([run("BUY")],
+  run("WATCH",{deepResearchHash:h("f")}));
+assert.equal(evidenceConflict.status,"CONFLICT_CHANGED_INPUTS");
+assert.equal(evidenceConflict.economicFactsIdentical,true);
+const economicConflict=assessAgDecisionStability([run("BUY")],
+  run("WATCH",{economicFactsHash:h("f")}));
+assert.equal(economicConflict.economicFactsIdentical,false);
+const unverified=assessAgDecisionStability([run("BUY")],
+  run("WATCH",{deepResearchHash:null}));
+assert.equal(unverified.status,"CONFLICT_UNVERIFIABLE_INPUTS");
+const otherCohort=assessAgDecisionStability([run("BUY")],
+  run("WATCH",{sourceRunId:"saved-run-2"}));
+assert.equal(otherCohort.status,"SINGLE_RUN_UNCONFIRMED");
+const otherSymbol=assessAgDecisionStability([run("BUY")],
+  run("WATCH",{symbol:"FTK"}));
+assert.equal(otherSymbol.status,"SINGLE_RUN_UNCONFIRMED");
+for(const result of [first,same,sameConflict,evidenceConflict,economicConflict,unverified,otherCohort,otherSymbol]){
+  assert.equal(result.decisionStable,false);
+  assert.equal(result.portfolioEligible,false);
+  assert.equal(result.executionEnabled,false);
+}
+assert.match(screen,/Decision stability:/);
+assert.match(screen,/assessAgDecisionStability\(researchHistory,record\)/);
+assert.match(screen,/setResearchHistory\(prev=>/);
+assert.match(screen,/This comparison is held only while this page is open/);
+assert.doesNotMatch(screen,/localStorage|sessionStorage|\.insert\(|\.upsert\(/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");
