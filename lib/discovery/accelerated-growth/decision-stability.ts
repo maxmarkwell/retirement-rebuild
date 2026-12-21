@@ -61,7 +61,7 @@ export function assessAgDecisionStability(
     p.sourceRunId === current.sourceRunId);
   const prior = comparable[comparable.length - 1];
   const base = {
-    version: AG_DECISION_STABILITY_VERSION,
+    version: AG_DECISION_STABILITY_VERSION as typeof AG_DECISION_STABILITY_VERSION,
     priorVerdict: prior?.verdict ?? null,
     currentVerdict: current.verdict,
     comparableRuns: comparable.length + 1,
