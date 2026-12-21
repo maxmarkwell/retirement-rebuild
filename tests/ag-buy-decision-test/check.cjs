@@ -150,4 +150,37 @@ assert.match(screen,/setResearchHistory\(prev=>/);
 assert.match(screen,/This comparison is held only while this page is open/);
 assert.doesNotMatch(screen,/localStorage|sessionStorage|\.insert\(|\.upsert\(/);
 
+
+const historyRoute=fs.readFileSync("app/api/accelerated-growth/research-history/route.ts","utf8");
+const migration=fs.readFileSync("supabase/migrations/20261221174430_ag_user_scoped_research_pilot_history.sql","utf8");
+assert.match(migration,/enable row level security/i);
+assert.match(migration,/auth\.uid\(\)/);
+assert.match(migration,/for select to authenticated/);
+assert.match(migration,/for insert to authenticated/);
+assert.doesNotMatch(migration,/for update|for delete/i);
+assert.match(migration,/unique\(user_id,attempt_id\)/);
+assert.doesNotMatch(migration,/jsonb|raw_dossier|position_size|portfolio_id/i);
+assert.match(api,/export async function POST\(request: NextRequest\)/);
+assert.match(api,/input\.action!=="run_and_save"/);
+assert.match(api,/attempt_id:saveAttemptId/);
+assert.match(api,/verdict:committee\.decision/);
+assert.match(api,/researchFingerprints\.deepResearchSha256/);
+assert.match(api,/status:"NOT_REQUESTED"/);
+assert.match(api,/status:"FAILED"/);
+assert.match(api,/export async function GET\(request: NextRequest\)/);
+assert.match(api,/return runPilot\(request, request\.nextUrl\.searchParams\)/);
+assert.match(historyRoute,/db\.auth\.getUser\(\)/);
+assert.match(historyRoute,/\.eq\("user_id",user\.id\)/);
+assert.match(historyRoute,/\.limit\(50\)/);
+assert.match(historyRoute,/assessAgDecisionStability\(prior,run\)/);
+assert.match(historyRoute,/authorization:false,portfolioEligible:false,executionEnabled:false/);
+assert.doesNotMatch(historyRoute,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|researchAgDeepCandidate|runAgCommittee/);
+assert.match(screen,/Save a compact research outcome to my private history/);
+assert.match(screen,/crypto\.randomUUID\(\)/);
+assert.match(screen,/action:"run_and_save"/);
+assert.match(screen,/historySave\?\.status==="SAVED"/);
+assert.match(screen,/Saved research history \(last 50\)/);
+assert.match(screen,/No saved research outcomes yet/);
+assert.doesNotMatch(screen,/localStorage|sessionStorage|\.insert\(|\.upsert\(/);
+
 console.log("AG one-symbol hypothetical BUY test UI and no-trade guard passed.");

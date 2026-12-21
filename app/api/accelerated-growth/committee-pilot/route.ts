@@ -39,16 +39,20 @@ function assessPilotValuation(snapshot: AgValuationSnapshot, nowMs: number): str
   return reasons;
 }
 
-export async function GET(request: NextRequest) {
+async function runPilot(
+  request: NextRequest,
+  params: URLSearchParams,
+  saveAttemptId: string | null = null,
+) {
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) return NextResponse.json({
     error: "AUTH_REQUIRED", executionEnabled: false,
   }, { status: 401, headers });
 
-  const requestedSymbol = (request.nextUrl.searchParams.get("symbol") ?? "").trim().toUpperCase();
-  const runId = (request.nextUrl.searchParams.get("runId") ?? "").trim();
-  if (request.nextUrl.searchParams.get("run") !== "1" ||
+  const requestedSymbol = (params.get("symbol") ?? "").trim().toUpperCase();
+  const runId = (params.get("runId") ?? "").trim();
+  if (params.get("run") !== "1" ||
       (!pilot.has(requestedSymbol) && requestedSymbol !== "AUTO")) {
     return NextResponse.json({
       error: "EXPLICIT_COMMITTEE_PILOT_REQUIRED",
@@ -82,7 +86,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         error:"DISCOVERY_CHECKPOINTS_INCOMPLETE",executionEnabled:false,
       },{status:422,headers});
-    const rankRaw=request.nextUrl.searchParams.get("rank")??"1";
+    const rankRaw=params.get("rank")??"1";
     const rank=Number(rankRaw);
     if(!/^[1-5]$/.test(rankRaw)||!Number.isInteger(rank))
       return NextResponse.json({error:"SHADOW_RANK_OUT_OF_RANGE",executionEnabled:false},
@@ -217,6 +221,33 @@ export async function GET(request: NextRequest) {
     const committee = await runAgCommittee(deepResearch, valuation);
     const priceDiscipline = committee.decision === "BUY"
       ? assessAgPriceDiscipline(valuation, Date.now()) : null;
+
+    // Optional POST-only summary persistence, AFTER independent Committee
+    // adjudication. Never trust a browser-provided verdict or source artifact.
+    let historySave: {status:"NOT_REQUESTED"|"SAVED"|"FAILED";id:string|null} = {
+      status:"NOT_REQUESTED",id:null,
+    };
+    if (saveAttemptId) {
+      const {data:saved,error:historyError}=await db.from("ag_research_pilot_history")
+        .insert({
+          user_id:user.id,attempt_id:saveAttemptId,symbol,
+          source_method:source.method,source_run_id:source.runId,
+          verdict:committee.decision,evidence_quality:committee.valuationDataQuality,
+          quote_price:valuation.reconciliation.quotePrice,
+          quote_timestamp:valuation.reconciliation.quoteTimestamp,
+          research_generated_at:new Date().toISOString(),
+          committee_model:committee.model,committee_prompt_version:committee.promptVersion,
+          fingerprint_version:researchFingerprints.version,
+          economic_facts_hash:researchFingerprints.valuationEconomicFactsSha256,
+          full_valuation_hash:researchFingerprints.fullValuationSha256,
+          quantitative_hash:researchFingerprints.quantitativeSha256,
+          catalyst_hash:researchFingerprints.catalystSha256,
+          deep_research_hash:researchFingerprints.deepResearchSha256,
+          price_preflight_status:priceDiscipline?.status??null,
+        }).select("id").single();
+      historySave=historyError||!saved?{status:"FAILED",id:null}:
+        {status:"SAVED",id:saved.id};
+    }
     return NextResponse.json({
       symbol, generatedAt: new Date().toISOString(), source,
       cohort: source.method==="FIXED_SYMBOL_PILOT" ? ["AMAT", "ADI", "ALAB"] : ["independent-shadow"],
@@ -224,6 +255,7 @@ export async function GET(request: NextRequest) {
       quantitativeScore: candidate.score.total,
       catalystStatus: catalyst.catalystStatus, deepResearchGate: deepResearch.researchStatus,
       valuation, committee, priceDiscipline, researchFingerprints,
+      historySave: historySave,
       decisionStatus: "HYPOTHETICAL_RESEARCH_ONLY",
       portfolioEligible: false, executionEnabled: false, persisted: false,
       caveat: "Committee BUY is NOT a persisted investment decision or permission to size or execute trades. Verify all source claims, quote dates, and fiscal periods before any investment action.",
@@ -235,4 +267,41 @@ export async function GET(request: NextRequest) {
       persisted: false, executionEnabled: false,
     }, { status: 503, headers });
   }
+}
+
+/** Existing GET is strictly read-only, including the research history. */
+export async function GET(request: NextRequest) {
+  return runPilot(request, request.nextUrl.searchParams);
+}
+
+/** Explicit opt-in to a new live research run AND saving its small summary.
+ * No browser evidence, Committee label, hashes or portfolio actions are accepted.
+ */
+export async function POST(request: NextRequest) {
+  if (!request.headers.get("content-type")?.includes("application/json"))
+    return NextResponse.json({error:"JSON_BODY_REQUIRED",executionEnabled:false},
+      {status:415,headers});
+  const input=await request.json().catch(()=>null) as {
+    action?:unknown;symbol?:unknown;rank?:unknown;runId?:unknown;attemptId?:unknown;
+  }|null;
+  if (!input || input.action!=="run_and_save" ||
+      typeof input.symbol!=="string" ||
+      typeof input.attemptId!=="string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.attemptId))
+    return NextResponse.json({error:"EXPLICIT_SAVE_ACTION_AND_UUID_REQUIRED",
+      executionEnabled:false},{status:400,headers});
+  const params=new URLSearchParams({run:"1",symbol:input.symbol});
+  if (input.runId!==undefined) {
+    if (typeof input.runId!=="string")
+      return NextResponse.json({error:"INVALID_DISCOVERY_RUN_ID",executionEnabled:false},
+        {status:400,headers});
+    params.set("runId",input.runId);
+  }
+  if (input.rank!==undefined) {
+    if (typeof input.rank!=="string"&&typeof input.rank!=="number")
+      return NextResponse.json({error:"INVALID_SHADOW_RANK",executionEnabled:false},
+        {status:400,headers});
+    params.set("rank",String(input.rank));
+  }
+  return runPilot(request,params,input.attemptId);
 }
