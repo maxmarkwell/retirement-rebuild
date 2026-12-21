@@ -34,7 +34,7 @@ export type AgPriceDisciplineResult = {
   explanation: string;
 };
 
-const finitePositive = (v: number | null) =>
+const finitePositive = (v: number | null): v is number =>
   v != null && Number.isFinite(v) && v > 0;
 
 export function assessAgPriceDiscipline(
